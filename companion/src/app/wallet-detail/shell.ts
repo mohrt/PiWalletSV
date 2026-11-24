@@ -512,18 +512,16 @@ export function renderWalletDetailShell(
                 and your funds are completely unaffected — you can re-pair at any
                 time.
               </p>
-              <div id="removeWalletConfirm" hidden>
-                <p class="remove-confirm-msg warning-text">
-                  Are you sure? This will remove
-                  <strong>${escapeHtml(wallet.label)}</strong> from the companion.
-                </p>
-                <div class="actions">
-                  <button id="removeWalletConfirmYes" type="button" class="danger">Remove wallet</button>
-                  <button id="removeWalletConfirmNo" type="button">Cancel</button>
-                </div>
-              </div>
+              <p id="removeWalletWarning" class="remove-confirm-msg warning-text" hidden>
+                Are you sure? This will remove
+                <strong>${escapeHtml(wallet.label)}</strong> from the companion.
+              </p>
               <div id="removeWalletActions" class="actions">
                 <button id="removeWalletBtn" type="button" class="danger-outline">Remove wallet…</button>
+                <button id="removeWalletConfirmYes" type="button" class="danger" hidden>
+                  Remove wallet
+                </button>
+                <button id="removeWalletConfirmNo" type="button" hidden>Cancel</button>
               </div>
               <p id="removeWalletStatus" class="muted-line"></p>
             </div>

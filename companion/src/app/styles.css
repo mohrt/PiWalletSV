@@ -1889,6 +1889,13 @@ label.button-like.primary:hover {
   display: none;
 }
 
+#tab-advanced #removeWalletWarning[hidden],
+#tab-advanced #removeWalletBtn[hidden],
+#tab-advanced #removeWalletConfirmYes[hidden],
+#tab-advanced #removeWalletConfirmNo[hidden] {
+  display: none;
+}
+
 #tab-advanced .backup-format-note {
   margin-top: 0.75rem;
   margin-bottom: 0;
