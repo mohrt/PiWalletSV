@@ -10,7 +10,7 @@ from piwallet.ui.pairing_multipart_qr_screen import (
     PairingMultipartQrScreen,
     _max_qr_px_for_footer,
 )
-from piwallet.ui.qr_brightness_ui import qr_footer_y
+from piwallet.ui.qr_brightness_ui import QR_BRIGHTNESS_HINT_MS, qr_footer_y
 from piwallet.ui.qr_render import QR_LIGHT_BG
 
 
@@ -41,11 +41,16 @@ def test_pairing_multipart_qr_auto_advances_on_draw() -> None:
     s.draw(fb)
     assert s.idx == 0
 
+    # Auto-advance is frozen while the brightness hint toast is up (1.5s).
     t["ms"][0] = 100
+    s.draw(fb)
+    assert s.idx == 0
+
+    t["ms"][0] = QR_BRIGHTNESS_HINT_MS
     s.draw(fb)
     assert s.idx == 1
 
-    t["ms"][0] = 200
+    t["ms"][0] = QR_BRIGHTNESS_HINT_MS + 100
     s.draw(fb)
     assert s.idx == 0
 
