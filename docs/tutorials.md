@@ -1,8 +1,8 @@
 # Tutorials
 
 Short walkthroughs for first boot, creating a wallet, sending or
-receiving BSV, and assembling or opening the case. Jump to the topic
-you need.
+receiving BSV, assembling or opening the case, and reflashing the
+microSD. Jump to the topic you need.
 
 ## PiWalletSV Pro
 
@@ -106,6 +106,22 @@ Open the Zero case safely if you need to service or rebuild the kit.
   <iframe
     src="https://www.youtube.com/embed/XxWw7gkg0G8"
     title="PiWalletSV Zero disassembly"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allowfullscreen
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+  ></iframe>
+</div>
+
+## Reflash the microSD
+
+Write a signed PiWalletSV image to the card. The steps are the same
+for Zero and Pro.
+
+<div class="pwsv-video" markdown="0">
+  <iframe
+    src="https://www.youtube.com/embed/duch1kmi-6c"
+    title="PiWalletSV Burning an Image"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
     allowfullscreen
     loading="lazy"

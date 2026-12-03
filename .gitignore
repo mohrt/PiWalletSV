@@ -51,6 +51,7 @@ enclosure/
 local_*.cbor
 scratch/
 drafts/
+.tmp-video/
 
 # Agent debug-session logs (may hold store order data)
 .cursor/debug-*.log
