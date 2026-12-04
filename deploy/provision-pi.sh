@@ -811,6 +811,7 @@ step_install_app() {
 
 step_bonnet_hardware() {
     log "bonnet hardware (Blinka + SPI CE reassign)"
+    log "  (Adafruit may prompt REBOOT NOW — declined automatically; reboot once at end)"
     if [[ ! -x "$APP_VENV/bin/python" ]]; then
         fail "venv missing at $APP_VENV"
     fi

@@ -102,6 +102,12 @@ sudo reboot
 exclude file, runs `verify-pi-payload.sh`, then builds the venv and seals
 everything except SSH/radios.
 
+Let provisioning **finish** (banner: ``PiWalletSV provisioning complete``)
+before rebooting. If Adafruit ``raspi-blinka.py`` / ``raspi-spi-reassign.py``
+ask **REBOOT NOW?**, answer **n** — or use a tree where
+``scripts/setup-bonnet-hardware.sh`` declines that prompt for you. Answering
+**Y** mid-run reboots before ``piwallet-bonnet.service`` is installed.
+
 ### 1d. Factory QA
 
 After reboot:

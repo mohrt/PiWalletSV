@@ -114,7 +114,9 @@ step_blinka() {
         return 0
     fi
 
-    if sudo_run env PATH="$PATH" "$VENV/bin/python" "$script"; then
+    # Adafruit scripts prompt "REBOOT NOW? [Y/n]". Decline so callers (especially
+    # deploy/provision-pi.sh) can finish systemd install before rebooting.
+    if printf 'n\n' | sudo_run env PATH="$PATH" "$VENV/bin/python" "$script"; then
         log "  raspi-blinka.py finished"
     else
         warn "raspi-blinka.py exited non-zero (may already be configured)"
@@ -151,7 +153,7 @@ step_spi_reassign() {
         return 0
     fi
 
-    sudo_run env PATH="$PATH" "$VENV/bin/python" \
+    printf 'n\n' | sudo_run env PATH="$PATH" "$VENV/bin/python" \
         "$script" --ce0 disabled --ce1 disabled
     mark_spi_reassign_done
     mark_reboot
