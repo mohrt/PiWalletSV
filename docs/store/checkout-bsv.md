@@ -52,6 +52,7 @@
     <option value="PL">Poland</option>
     <option value="PT">Portugal</option>
     <option value="SG">Singapore</option>
+    <option value="ZA">South Africa</option>
     <option value="ES">Spain</option>
     <option value="SE">Sweden</option>
     <option value="CH">Switzerland</option>
@@ -90,6 +91,7 @@
 
 <p id="piwalletsv-bsv-checkout-product" hidden>
   Item: <strong data-product-label>…</strong>
+  <span class="piwalletsv-bsv-checkout-qty"> · Qty <strong data-product-quantity>1</strong></span>
 </p>
 
 <div id="piwalletsv-bsv-checkout-quote" class="piwalletsv-bsv-quote" hidden>

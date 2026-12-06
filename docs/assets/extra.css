@@ -267,16 +267,24 @@
   box-shadow: none;
 }
 
-.piwalletsv-store-ship-country {
+.piwalletsv-store-checkout-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.piwalletsv-store-ship-country,
+.piwalletsv-store-quantity {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
-  margin: 0.75rem 0 1.25rem;
   font-weight: 600;
 }
 
 .piwalletsv-store-ship-country select,
+.piwalletsv-store-quantity select,
 .md-typeset .piwalletsv-bsv-checkout-form select {
   appearance: none;
   background-color: var(--md-code-bg-color, var(--md-default-bg-color, #fff));
@@ -299,11 +307,13 @@
 }
 
 .piwalletsv-store-ship-country select:hover,
+.piwalletsv-store-quantity select:hover,
 .md-typeset .piwalletsv-bsv-checkout-form select:hover {
   border-color: color-mix(in srgb, var(--md-primary-fg-color, #7c4dff) 70%, #000);
 }
 
 .piwalletsv-store-ship-country select:focus,
+.piwalletsv-store-quantity select:focus,
 .md-typeset .piwalletsv-bsv-checkout-form select:focus {
   border-color: var(--md-primary-fg-color, #7c4dff);
   outline: 2px solid color-mix(in srgb, var(--md-primary-fg-color, #7c4dff) 35%, transparent);
@@ -327,6 +337,7 @@
 }
 
 [data-md-color-scheme="slate"] .piwalletsv-store-ship-country select,
+[data-md-color-scheme="slate"] .piwalletsv-store-quantity select,
 [data-md-color-scheme="slate"] .md-typeset .piwalletsv-bsv-checkout-form select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='%23bbb' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

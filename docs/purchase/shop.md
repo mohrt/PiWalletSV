@@ -1,7 +1,7 @@
 # Shop
 
 Limited beta kits and printed cases for the Zero (joystick, 1.3 inch screen) and the
-Pro (3.5 inch touch screen). Choose ship-to country, then pay with card or BSV.
+Pro (3.5 inch touch screen). Choose **quantity** and **ship-to country**, then pay with card or BSV.
 
 !!! warning "Before you buy"
     **Beta** software, **no warranty**. Restocking fees apply on change-of-mind
@@ -12,37 +12,55 @@ Pro (3.5 inch touch screen). Choose ship-to country, then pay with card or BSV.
      data-dev-banner="{{ store_dev_banner }}"
      hidden></div>
 
-<label class="piwalletsv-store-ship-country">
-  <span>Ship to</span>
-  <select data-store-ship-country aria-label="Ship to country" required>
-    <option value="" selected disabled>Select country…</option>
-    <option value="US">United States</option>
-    <option value="CA">Canada</option>
-    <option value="GB">United Kingdom</option>
-    <option value="AU">Australia</option>
-    <option value="AT">Austria</option>
-    <option value="BE">Belgium</option>
-    <option value="CZ">Czechia</option>
-    <option value="DK">Denmark</option>
-    <option value="FI">Finland</option>
-    <option value="FR">France</option>
-    <option value="DE">Germany</option>
-    <option value="IE">Ireland</option>
-    <option value="IT">Italy</option>
-    <option value="JP">Japan</option>
-    <option value="LU">Luxembourg</option>
-    <option value="MY">Malaysia</option>
-    <option value="NL">Netherlands</option>
-    <option value="NZ">New Zealand</option>
-    <option value="NO">Norway</option>
-    <option value="PL">Poland</option>
-    <option value="PT">Portugal</option>
-    <option value="SG">Singapore</option>
-    <option value="ES">Spain</option>
-    <option value="SE">Sweden</option>
-    <option value="CH">Switzerland</option>
-  </select>
-</label>
+<div class="piwalletsv-store-checkout-prefs">
+  <label class="piwalletsv-store-ship-country">
+    <span>Ship to</span>
+    <select data-store-ship-country aria-label="Ship to country" required>
+      <option value="" selected disabled>Select country…</option>
+      <option value="US">United States</option>
+      <option value="CA">Canada</option>
+      <option value="GB">United Kingdom</option>
+      <option value="AU">Australia</option>
+      <option value="AT">Austria</option>
+      <option value="BE">Belgium</option>
+      <option value="CZ">Czechia</option>
+      <option value="DK">Denmark</option>
+      <option value="FI">Finland</option>
+      <option value="FR">France</option>
+      <option value="DE">Germany</option>
+      <option value="IE">Ireland</option>
+      <option value="IT">Italy</option>
+      <option value="JP">Japan</option>
+      <option value="LU">Luxembourg</option>
+      <option value="MY">Malaysia</option>
+      <option value="NL">Netherlands</option>
+      <option value="NZ">New Zealand</option>
+      <option value="NO">Norway</option>
+      <option value="PL">Poland</option>
+      <option value="PT">Portugal</option>
+      <option value="SG">Singapore</option>
+      <option value="ZA">South Africa</option>
+      <option value="ES">Spain</option>
+      <option value="SE">Sweden</option>
+      <option value="CH">Switzerland</option>
+    </select>
+  </label>
+  <label class="piwalletsv-store-quantity">
+    <span>Quantity</span>
+    <select data-store-quantity aria-label="Quantity">
+      <option value="1" selected>1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+    </select>
+  </label>
+</div>
 
 ## Zero kit
 

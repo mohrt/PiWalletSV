@@ -30,6 +30,8 @@
 
   const SESSION_KEY = "piwalletsv_bsv_email_verification";
   const DEST_COUNTRY_KEY = "piwalletsv_bsv_ship_country";
+  const DEST_QUANTITY_KEY = "piwalletsv_bsv_ship_quantity";
+  const MAX_QUANTITY = 10;
   let addressValidated = false;
   let quoteSeq = 0;
   let submitting = false;
@@ -58,6 +60,7 @@
     PL: { state: "Province (optional)", postal: "Postcode", postalPlaceholder: "00-001" },
     CZ: { state: "Region (optional)", postal: "Postcode", postalPlaceholder: "110 00" },
     NZ: { state: "Region (optional)", postal: "Postcode", postalPlaceholder: "6011" },
+    ZA: { state: "Province", postal: "Postal code", postalPlaceholder: "8001" },
   };
 
   const DEFAULT_FIELD_COPY = {
@@ -327,6 +330,40 @@
     );
   }
 
+  function parseQuantity(raw) {
+    const n = parseInt(String(raw || "1"), 10);
+    if (!Number.isFinite(n) || n < 1) {
+      return 1;
+    }
+    return Math.min(n, MAX_QUANTITY);
+  }
+
+  function rememberedQuantity() {
+    const fromStore = sessionStorage.getItem(DEST_QUANTITY_KEY);
+    if (fromStore) {
+      return parseQuantity(fromStore);
+    }
+    const fromQuery = params.get("quantity");
+    if (fromQuery) {
+      return parseQuantity(fromQuery);
+    }
+    const session = readSession();
+    if (session && session.quantity) {
+      return parseQuantity(session.quantity);
+    }
+    return 1;
+  }
+
+  function rememberQuantity(qty) {
+    const quantity = parseQuantity(qty);
+    sessionStorage.setItem(DEST_QUANTITY_KEY, String(quantity));
+    writeSession({ quantity: quantity });
+    const qtyEl = document.querySelector("[data-product-quantity]");
+    if (qtyEl) {
+      qtyEl.textContent = String(quantity);
+    }
+  }
+
   function rememberShipCountry(code) {
     const country = String(code || "")
       .trim()
@@ -362,6 +399,7 @@
   function clearCheckoutState() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(DEST_COUNTRY_KEY);
+    sessionStorage.removeItem(DEST_QUANTITY_KEY);
   }
 
   // Persist shop destination across email verify (redirect drops query params).
@@ -369,6 +407,9 @@
     const fromQuery = (params.get("country") || "").trim().toUpperCase();
     if (fromQuery.length === 2) {
       rememberShipCountry(fromQuery);
+    }
+    if (params.get("quantity")) {
+      rememberQuantity(params.get("quantity"));
     }
   })();
 
@@ -483,6 +524,7 @@
     const fd = new FormData(form);
     return {
       sku: sku,
+      quantity: rememberedQuantity(),
       customer_email: session ? session.customer_email : String(fd.get("customer_email") || "").trim(),
       email_verification_token: session ? session.email_verification_token : "",
       shipping_name: String(fd.get("shipping_name") || "").trim(),
@@ -797,16 +839,24 @@
         setBusy(true);
         return;
       }
+      const qtyWanted = rememberedQuantity();
       if (productEl) {
         productEl.hidden = false;
         const label = productEl.querySelector("[data-product-label]");
         if (label) {
           label.textContent = displayProductName(product.name || sku);
         }
+        rememberQuantity(qtyWanted);
       }
       if (product.track_inventory) {
-        if (!product.in_stock) {
-          showError("Out of stock — this batch is sold out.");
+        const insufficient =
+          typeof product.available === "number" && product.available < qtyWanted;
+        if (!product.in_stock || insufficient) {
+          showError(
+            insufficient
+              ? "Not enough stock for quantity " + qtyWanted + "."
+              : "Out of stock — this batch is sold out."
+          );
           setBusy(true);
         }
       }
