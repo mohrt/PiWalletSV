@@ -474,12 +474,21 @@ def test_shell_opens_settings_and_blanks_after_the_sleep_timer(tmp_path, monkeyp
         "piwallet.touch.shell.load_settings",
         lambda path=None: BonnetSettings(sleep_timeout_ms=1),
     )
+    # sleep=False runs the loop without real time passing — advance the clock so
+    # idle blank always triggers within a few iterations.
+    clock = [5000.0]
+
+    def _advance_monotonic() -> float:
+        clock[0] += 0.01
+        return clock[0]
+
+    monkeypatch.setattr("piwallet.touch.shell.time.monotonic", _advance_monotonic)
     blank = HeadlessDisplay(width=320, height=480)
     run_touch_shell(
         blank,
         ScriptedTouch([]),
         vault=vault,
-        max_iterations=10,
+        max_iterations=4,
         sleep=False,
         settings_path=tmp_path / "settings.json",
     )
