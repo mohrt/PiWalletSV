@@ -5,7 +5,8 @@
 # Run on the Pi after provision-pi.sh (with --keep-ssh during image build)
 # and before capturing the SD image. Logs pass/fail for batch records.
 #
-# Stops piwallet-bonnet before display/GPIO diags (exclusive SPI/GPIO access).
+# Zero: stops piwallet-bonnet before bonnet display/GPIO diags and display demo.
+# Pro: checks piwallet-touch, skips bonnet-only diags, runs camera (stops touch briefly).
 # GPIO runs as pwsv with HOME=/home/pwsv (lgpio notify files need a writable cwd).
 #
 # Usage:
@@ -71,7 +72,25 @@ fi
 PY="$VENV/bin/python"
 PIWALLET="$VENV/bin/piwallet"
 
-log "serial=${SERIAL:-n/a} repo=$REPO_ROOT venv=$VENV"
+smoke_product() {
+    if [[ -f /etc/piwalletsv-release ]]; then
+        local p
+        p=$(grep -E '^PIWALLETSV_PRODUCT=' /etc/piwalletsv-release 2>/dev/null | cut -d= -f2- || true)
+        if [[ -n "$p" ]]; then
+            echo "$p"
+            return
+        fi
+    fi
+    if systemctl is-enabled -q piwallet-touch.service 2>/dev/null; then
+        echo "pro"
+    else
+        echo "zero"
+    fi
+}
+
+SMOKE_PRODUCT=$(smoke_product)
+
+log "serial=${SERIAL:-n/a} product=$SMOKE_PRODUCT repo=$REPO_ROOT venv=$VENV"
 
 if [[ ! -x "$PY" ]]; then
     fail_step "venv python missing at $PY"
@@ -86,7 +105,20 @@ else
 fi
 
 SMOKE_BONNET_WAS_ACTIVE=0
-if [[ -x "$PIWALLET" ]]; then
+if [[ "$SMOKE_PRODUCT" == "pro" ]]; then
+    log "== piwallet-touch service =="
+    if systemctl is-active -q piwallet-touch.service 2>/dev/null; then
+        log "PASS touch service active"
+    else
+        fail_step "piwallet-touch.service not active"
+    fi
+    if [[ -x "$PIWALLET" ]]; then
+        log "SKIP diag display (bonnet ST7789 — Pro uses kernel LCD + touch)"
+        log "SKIP diag gpio (bonnet joystick — N/A on Pro)"
+    else
+        warn "piwallet CLI missing — skipping diag subcommands"
+    fi
+elif [[ -x "$PIWALLET" ]]; then
     if systemctl is-active -q piwallet-bonnet.service 2>/dev/null; then
         SMOKE_BONNET_WAS_ACTIVE=1
         systemctl stop piwallet-bonnet.service
@@ -118,7 +150,9 @@ else
     warn "piwallet CLI missing — skipping diag subcommands"
 fi
 
-if [[ $SKIP_DISPLAY -eq 0 && -x "$REPO_ROOT/scripts/run_display_demo.sh" ]]; then
+if [[ "$SMOKE_PRODUCT" == "pro" ]]; then
+  log "SKIP display demo (bonnet SPI — Pro uses touch UI)"
+elif [[ $SKIP_DISPLAY -eq 0 && -x "$REPO_ROOT/scripts/run_display_demo.sh" ]]; then
     log "== display demo (5s) =="
     demo_seconds=5
     demo_timeout=$((demo_seconds + 20))
