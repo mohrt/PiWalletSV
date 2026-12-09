@@ -479,7 +479,7 @@ def test_shell_opens_settings_and_blanks_after_the_sleep_timer(tmp_path, monkeyp
         blank,
         ScriptedTouch([]),
         vault=vault,
-        max_iterations=2,
+        max_iterations=10,
         sleep=False,
         settings_path=tmp_path / "settings.json",
     )

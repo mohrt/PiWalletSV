@@ -10,6 +10,20 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+# Local checkout extras (not on a git clone tarball, may be unreadable in CI).
+_COPYTREE_DEV_IGNORE = shutil.ignore_patterns(
+    ".git",
+    ".venv",
+    ".venv-docs",
+    ".venv.broken-314",
+    ".cursor",
+    ".pytest_cache",
+    ".ruff_cache",
+    "node_modules",
+    ".DS_Store",
+    "piwallet.egg-info",
+)
+
 
 def _rsync_payload_allowlist(dest: Path) -> None:
     """Simulate sync-to-pi.sh and provision-pi.sh --src."""
@@ -82,7 +96,7 @@ def test_pi_payload_prune_keeps_a_pi_venv(tmp_path: Path) -> None:
 def test_pi_payload_prune_removes_git_clone_bulk(tmp_path: Path) -> None:
     """Simulate git clone (full tree) then prune — production fallback path."""
     payload = tmp_path / "payload"
-    shutil.copytree(REPO_ROOT, payload, ignore=shutil.ignore_patterns(".git", ".venv"))
+    shutil.copytree(REPO_ROOT, payload, ignore=_COPYTREE_DEV_IGNORE)
     assert (payload / "docs").is_dir()
     assert (payload / "tests").is_dir()
 
