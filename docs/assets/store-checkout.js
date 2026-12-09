@@ -9,6 +9,7 @@
 
   const apiUrl = (cfgEl.dataset.apiUrl || "").replace(/\/$/, "");
   const devBanner = cfgEl.dataset.devBanner || "";
+  const MAX_QUANTITY = 10;
 
   if (devBanner && !document.querySelector(".piwalletsv-store-banner")) {
     const banner = document.createElement("div");
@@ -63,10 +64,6 @@
     el.textContent = message;
   }
 
-  function formatUsd(cents) {
-    return "$" + (cents / 100).toFixed(2);
-  }
-
   function selectedShipCountry() {
     const select = document.querySelector("[data-store-ship-country]");
     const country = ((select && select.value) || "").trim().toUpperCase();
@@ -76,12 +73,19 @@
     return country;
   }
 
+  function selectedQuantity() {
+    const select = document.querySelector("[data-store-quantity]");
+    const raw = select ? parseInt(String(select.value || "1"), 10) : 1;
+    if (!Number.isFinite(raw) || raw < 1) {
+      return 1;
+    }
+    return Math.min(raw, MAX_QUANTITY);
+  }
+
   function shippingZoneForCountry(country) {
     return country === "US" ? "US" : "international";
   }
 
-  // Buttons stay clickable without a country so the click can point the
-  // buyer at the ship-to picker; only out-of-stock buttons are disabled.
   function applyCheckoutEnabled() {
     document.querySelectorAll("[data-store-checkout]").forEach(function (btn) {
       if (btn.classList.contains("piwalletsv-store-oos")) {
@@ -94,11 +98,12 @@
   }
 
   function promptShipCountry() {
+    const prefs = document.querySelector(".piwalletsv-store-checkout-prefs");
     const select = document.querySelector("[data-store-ship-country]");
     if (!select) {
       return;
     }
-    const box = select.closest(".piwalletsv-store-ship-country") || select;
+    const box = prefs || select.closest(".piwalletsv-store-ship-country") || select;
     box.classList.add("piwalletsv-store-ship-country--needed");
     let note = box.querySelector(".piwalletsv-store-ship-note");
     if (!note) {
@@ -125,11 +130,11 @@
   }
 
   function applyStockUi() {
-    // A listing stays hidden until this store's catalog sells that SKU, so a
-    // product added to dev first never shows a dead checkout on prod.
     document.querySelectorAll("[data-store-listing]").forEach(function (el) {
       el.hidden = !stockBySku[el.getAttribute("data-store-listing")];
     });
+
+    const qtyWanted = selectedQuantity();
 
     document.querySelectorAll("[data-store-stock]").forEach(function (el) {
       const sku = el.getAttribute("data-store-stock");
@@ -139,12 +144,16 @@
         return;
       }
       el.hidden = false;
-      if (!info.track_inventory || info.in_stock) {
+      const insufficient =
+        info.track_inventory &&
+        typeof info.available === "number" &&
+        info.available < qtyWanted;
+      if (!info.track_inventory || (info.in_stock && !insufficient)) {
         el.className = "piwalletsv-store-stock piwalletsv-store-stock--in";
         el.textContent = "IN STOCK";
       } else {
         el.className = "piwalletsv-store-stock piwalletsv-store-stock--out";
-        el.textContent = "OUT OF STOCK";
+        el.textContent = insufficient ? "NOT ENOUGH STOCK" : "OUT OF STOCK";
       }
     });
 
@@ -159,12 +168,16 @@
       const sku = btn.getAttribute("data-sku");
       const info = stockBySku[sku];
       btn.classList.remove("piwalletsv-store-oos");
-      if (info && info.track_inventory && !info.in_stock) {
+      if (!info || !info.track_inventory) {
+        return;
+      }
+      const insufficient =
+        typeof info.available === "number" && info.available < qtyWanted;
+      if (!info.in_stock || insufficient) {
         btn.disabled = true;
         btn.classList.add("piwalletsv-store-oos");
         btn.setAttribute("aria-disabled", "true");
-        btn.title = "Out of stock";
-        return;
+        btn.title = insufficient ? "Not enough stock for this quantity" : "Out of stock";
       }
     });
     applyCheckoutEnabled();
@@ -187,8 +200,8 @@
     }
   }
 
-  async function postCheckout(path, sku, shippingZone, country) {
-    const body = { sku: sku, shipping_zone: shippingZone };
+  async function postCheckout(path, sku, shippingZone, country, quantity) {
+    const body = { sku: sku, shipping_zone: shippingZone, quantity: quantity };
     if (country) {
       body.country = country;
     }
@@ -213,6 +226,10 @@
   if (countrySelect) {
     countrySelect.addEventListener("change", clearShipCountryPrompt);
   }
+  const quantitySelect = document.querySelector("[data-store-quantity]");
+  if (quantitySelect) {
+    quantitySelect.addEventListener("change", applyStockUi);
+  }
   applyCheckoutEnabled();
   loadInventory();
 
@@ -228,11 +245,12 @@
         promptShipCountry();
         return;
       }
+      const quantity = selectedQuantity();
       const zone = shippingZoneForCountry(country);
       setBusy(btn, true);
       try {
         if (method === "stripe") {
-          const data = await postCheckout("/v1/checkout/stripe", sku, zone, country);
+          const data = await postCheckout("/v1/checkout/stripe", sku, zone, country, quantity);
           if (data.checkout_url) {
             window.location.href = data.checkout_url;
             return;
@@ -244,7 +262,9 @@
             "/store/checkout-bsv/?sku=" +
             encodeURIComponent(sku) +
             "&country=" +
-            encodeURIComponent(country);
+            encodeURIComponent(country) +
+            "&quantity=" +
+            encodeURIComponent(String(quantity));
           return;
         }
       } catch (err) {
@@ -258,7 +278,6 @@
     });
   });
 
-  // Success page: one-shot status (Checkout only redirects here after payment)
   const successEl = document.getElementById("piwalletsv-order-success");
   if (successEl && apiUrl) {
     const orderId = new URLSearchParams(window.location.search).get("order_id");

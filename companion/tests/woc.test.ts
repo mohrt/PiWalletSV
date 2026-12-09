@@ -95,7 +95,7 @@ describe("WocClient", () => {
     // returning *both* confirmed and mempool UTXOs in a single call.
     // WoC's older `POST /addresses/unspent` is mempool-blind, which
     // surfaced as "balance is 0" right after a fresh broadcast. The
-    // fix is to call both split endpoints in parallel and merge.
+    // fix is to call both split endpoints and merge (sequential to respect rate limits).
     const { fetch, calls } = stubFetch((url, init) => {
       expect(init?.method).toBe("POST");
       const body = JSON.parse(String(init?.body));
@@ -599,7 +599,7 @@ describe("WocClient", () => {
 
   it("network errors surface as WocError with status 0", async () => {
     const fetch: FetchFn = () => Promise.reject(new TypeError("offline"));
-    const w = new WocClient({ fetch });
+    const w = new WocClient({ fetch, maxRetries: 0, minIntervalMs: 0 });
     try {
       await w.getChainInfo();
       throw new Error("expected throw");

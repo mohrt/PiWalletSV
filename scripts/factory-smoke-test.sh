@@ -5,6 +5,10 @@
 # Run on the Pi after provision-pi.sh (with --keep-ssh during image build)
 # and before capturing the SD image. Logs pass/fail for batch records.
 #
+# Zero: stops piwallet-bonnet before bonnet display/GPIO diags and display demo.
+# Pro: checks piwallet-touch, skips bonnet-only diags, runs camera (stops touch briefly).
+# GPIO runs as pwsv with HOME=/home/pwsv (lgpio notify files need a writable cwd).
+#
 # Usage:
 #   sudo bash scripts/factory-smoke-test.sh [--serial SN] [--skip-camera] [--skip-display]
 #
@@ -68,7 +72,25 @@ fi
 PY="$VENV/bin/python"
 PIWALLET="$VENV/bin/piwallet"
 
-log "serial=${SERIAL:-n/a} repo=$REPO_ROOT venv=$VENV"
+smoke_product() {
+    if [[ -f /etc/piwalletsv-release ]]; then
+        local p
+        p=$(grep -E '^PIWALLETSV_PRODUCT=' /etc/piwalletsv-release 2>/dev/null | cut -d= -f2- || true)
+        if [[ -n "$p" ]]; then
+            echo "$p"
+            return
+        fi
+    fi
+    if systemctl is-enabled -q piwallet-touch.service 2>/dev/null; then
+        echo "pro"
+    else
+        echo "zero"
+    fi
+}
+
+SMOKE_PRODUCT=$(smoke_product)
+
+log "serial=${SERIAL:-n/a} product=$SMOKE_PRODUCT repo=$REPO_ROOT venv=$VENV"
 
 if [[ ! -x "$PY" ]]; then
     fail_step "venv python missing at $PY"
@@ -82,7 +104,26 @@ else
     fail_step "Python import smoke"
 fi
 
-if [[ -x "$PIWALLET" ]]; then
+SMOKE_BONNET_WAS_ACTIVE=0
+if [[ "$SMOKE_PRODUCT" == "pro" ]]; then
+    log "== piwallet-touch service =="
+    if systemctl is-active -q piwallet-touch.service 2>/dev/null; then
+        log "PASS touch service active"
+    else
+        fail_step "piwallet-touch.service not active"
+    fi
+    if [[ -x "$PIWALLET" ]]; then
+        log "SKIP diag display (bonnet ST7789 — Pro uses kernel LCD + touch)"
+        log "SKIP diag gpio (bonnet joystick — N/A on Pro)"
+    else
+        warn "piwallet CLI missing — skipping diag subcommands"
+    fi
+elif [[ -x "$PIWALLET" ]]; then
+    if systemctl is-active -q piwallet-bonnet.service 2>/dev/null; then
+        SMOKE_BONNET_WAS_ACTIVE=1
+        systemctl stop piwallet-bonnet.service
+    fi
+
     log "== piwallet diag display =="
     if "$PIWALLET" diag display; then
         log "PASS diag display"
@@ -91,7 +132,16 @@ if [[ -x "$PIWALLET" ]]; then
     fi
 
     log "== piwallet diag gpio =="
-    if "$PIWALLET" diag gpio; then
+    gpio_rc=0
+    if id pwsv &>/dev/null; then
+        if ! sudo -u pwsv env HOME=/home/pwsv PIWALLET="$PIWALLET" bash -c \
+            'cd "$HOME" && exec "$PIWALLET" diag gpio'; then
+            gpio_rc=1
+        fi
+    elif ! "$PIWALLET" diag gpio; then
+        gpio_rc=1
+    fi
+    if [[ $gpio_rc -eq 0 ]]; then
         log "PASS diag gpio"
     else
         fail_step "piwallet diag gpio"
@@ -100,11 +150,13 @@ else
     warn "piwallet CLI missing — skipping diag subcommands"
 fi
 
-if [[ $SKIP_DISPLAY -eq 0 && -x "$REPO_ROOT/scripts/run_display_demo.sh" ]]; then
+if [[ "$SMOKE_PRODUCT" == "pro" ]]; then
+  log "SKIP display demo (bonnet SPI — Pro uses touch UI)"
+elif [[ $SKIP_DISPLAY -eq 0 && -x "$REPO_ROOT/scripts/run_display_demo.sh" ]]; then
     log "== display demo (5s) =="
     demo_seconds=5
     demo_timeout=$((demo_seconds + 20))
-    bonnet_was=0
+    bonnet_was=$SMOKE_BONNET_WAS_ACTIVE
     if systemctl is-active -q piwallet-bonnet.service 2>/dev/null; then
         bonnet_was=1
         systemctl stop piwallet-bonnet.service
@@ -185,6 +237,12 @@ if [[ -f /etc/piwalletsv-release ]]; then
     log "  image_id=$(grep -E '^PIWALLETSV_IMAGE_ID=' /etc/piwalletsv-release | cut -d= -f2-)"
 else
     warn "missing /etc/piwalletsv-release"
+fi
+
+if [[ "${SMOKE_BONNET_WAS_ACTIVE:-0}" -eq 1 ]] \
+    && ! systemctl is-active -q piwallet-bonnet.service 2>/dev/null; then
+    systemctl start piwallet-bonnet.service 2>/dev/null || \
+        warn "failed to restart piwallet-bonnet after smoke"
 fi
 
 if [[ $FAILURES -eq 0 ]]; then

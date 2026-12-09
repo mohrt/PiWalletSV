@@ -8,7 +8,7 @@ address; shipping fees are shown before you pay.
 
 Checkout accepts shipping addresses in:
 
-**US, Canada, UK, Australia, New Zealand, Japan, Singapore, Malaysia**, plus **Austria,
+**US, Canada, UK, Australia, New Zealand, Japan, Singapore, Malaysia, South Africa**, plus **Austria,
 Belgium, Czechia, Denmark, Finland, France, Germany, Ireland, Italy, Luxembourg,
 Netherlands, Norway, Poland, Portugal, Spain, Sweden, Switzerland**.
 
@@ -16,9 +16,12 @@ Netherlands, Norway, Poland, Portugal, Spain, Sweden, Switzerland**.
 
 We use **zone-based flat rates** per product (full kit vs case-only):
 
-1. On the [shop](shop.md), choose **United States** or **International**.
-2. Card and BSV checkout apply that zone’s flat rate automatically (no shipping method to pick).
-3. Enter the exact address (and country, if international) on the payment form.
+1. On the [shop](shop.md), choose **quantity** and **ship-to country**.
+2. Shipping is **one flat rate per order** (not multiplied by quantity).
+3. Card and BSV checkout apply that zone’s flat rate automatically (no shipping method to pick).
+4. Enter the exact address (and country, if international) on the payment form.
+
+**South Africa:** international orders ship at **$39.99** per order (same flat rate regardless of quantity).
 
 Rates may be adjusted between batches as carrier prices change. After payment, we buy
 the most economical **tracked** label available for your destination via Shippo.

@@ -181,14 +181,16 @@ def test_about_shows_the_logo(tmp_path) -> None:
     )
 
 
-def test_about_lists_pro_version_and_hardware(tmp_path) -> None:
+def test_about_lists_pro_version_and_hardware(tmp_path, monkeypatch) -> None:
     from piwallet import __version__
     from piwallet.device import get_device, hardware_rows
 
+    monkeypatch.setattr("piwallet.touch.settings.read_image_id", lambda: "480c6679")
     hardware = hardware_rows(get_device("pi3-ws35f"), "Pi 3 Model B Rev 1.2")
     flow = _flow(tmp_path, hardware=hardware)
     rows = dict(flow._about_rows())
     assert rows["Version"] == f"v{__version__} Pro"
+    assert rows["Image"] == "480c6679"
     assert rows["Pi"] == "Pi 3 Model B Rev 1.2"
     assert rows["HAT"] == "Waveshare 3.5in LCD (F)"
     assert rows["Camera"] == "ArduCam OV5647 5MP"
@@ -472,12 +474,21 @@ def test_shell_opens_settings_and_blanks_after_the_sleep_timer(tmp_path, monkeyp
         "piwallet.touch.shell.load_settings",
         lambda path=None: BonnetSettings(sleep_timeout_ms=1),
     )
+    # sleep=False runs the loop without real time passing — advance the clock so
+    # idle blank always triggers within a few iterations.
+    clock = [5000.0]
+
+    def _advance_monotonic() -> float:
+        clock[0] += 0.01
+        return clock[0]
+
+    monkeypatch.setattr("piwallet.touch.shell.time.monotonic", _advance_monotonic)
     blank = HeadlessDisplay(width=320, height=480)
     run_touch_shell(
         blank,
         ScriptedTouch([]),
         vault=vault,
-        max_iterations=2,
+        max_iterations=4,
         sleep=False,
         settings_path=tmp_path / "settings.json",
     )

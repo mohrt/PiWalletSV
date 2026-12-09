@@ -1,4 +1,5 @@
 import { DOCS_BASE_URL, SHOW_PIWALLET_PASS } from "../../lib/config.js";
+import { MAX_GAP_LIMIT, MIN_GAP_LIMIT, walletGapLimit } from "../../lib/utxo.js";
 import { DEFAULT_FEE_RATE_SATSKB } from "../../lib/fee.js";
 import { renderHeader } from "../nav.js";
 import {
@@ -465,6 +466,27 @@ export function renderWalletDetailShell(
             </div>
           </details>` : ""}
 
+          <details class="backup-fold advanced-fold" id="advancedFoldScan">
+            <summary>Address scanning</summary>
+            <div class="backup-fold-body">
+              <p class="muted-line">
+                Balance and history stop looking after this many unused
+                addresses in a row. Raise it if funds sit on an address past a
+                long run of addresses that were handed out but never paid.
+                Higher values make Refresh slower.
+              </p>
+              <label class="field">
+                <span>Gap limit (default 20)</span>
+                <input id="gapLimitInput" type="number" min="${MIN_GAP_LIMIT}" max="${MAX_GAP_LIMIT}"
+                  step="1" inputmode="numeric" value="${walletGapLimit(wallet.gapLimit)}" />
+              </label>
+              <div class="actions">
+                <button id="gapLimitSaveBtn" type="button" class="primary" disabled>Save gap limit</button>
+              </div>
+              <p id="gapLimitStatus" class="muted-line"></p>
+            </div>
+          </details>
+
           <details class="backup-fold advanced-fold" id="advancedFoldRename">
             <summary>Rename</summary>
             <div class="backup-fold-body">
@@ -490,18 +512,16 @@ export function renderWalletDetailShell(
                 and your funds are completely unaffected — you can re-pair at any
                 time.
               </p>
-              <div id="removeWalletConfirm" hidden>
-                <p class="remove-confirm-msg warning-text">
-                  Are you sure? This will remove
-                  <strong>${escapeHtml(wallet.label)}</strong> from the companion.
-                </p>
-                <div class="actions">
-                  <button id="removeWalletConfirmYes" type="button" class="danger">Remove wallet</button>
-                  <button id="removeWalletConfirmNo" type="button">Cancel</button>
-                </div>
-              </div>
+              <p id="removeWalletWarning" class="remove-confirm-msg warning-text" hidden>
+                Are you sure? This will remove
+                <strong>${escapeHtml(wallet.label)}</strong> from the companion.
+              </p>
               <div id="removeWalletActions" class="actions">
                 <button id="removeWalletBtn" type="button" class="danger-outline">Remove wallet…</button>
+                <button id="removeWalletConfirmYes" type="button" class="danger" hidden>
+                  Remove wallet
+                </button>
+                <button id="removeWalletConfirmNo" type="button" hidden>Cancel</button>
               </div>
               <p id="removeWalletStatus" class="muted-line"></p>
             </div>

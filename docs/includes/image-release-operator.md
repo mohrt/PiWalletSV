@@ -102,6 +102,12 @@ sudo reboot
 exclude file, runs `verify-pi-payload.sh`, then builds the venv and seals
 everything except SSH/radios.
 
+Let provisioning **finish** (banner: ``PiWalletSV provisioning complete``)
+before rebooting. If Adafruit ``raspi-blinka.py`` / ``raspi-spi-reassign.py``
+ask **REBOOT NOW?**, answer **n** — or use a tree where
+``scripts/setup-bonnet-hardware.sh`` declines that prompt for you. Answering
+**Y** mid-run reboots before ``piwallet-bonnet.service`` is installed.
+
 ### 1d. Factory QA
 
 After reboot:
@@ -211,7 +217,7 @@ sudo bash deploy/provision-pi.sh \
 sudo reboot
 ```
 
-Unplug HDMI before that reboot. The LCD should show the splash, then the disclaimer. Plug the monitor back in only if the LCD stays dark. `scripts/factory-smoke-test.sh` is the Zero SPI/joystick check. Do not use it as the gate for this card.
+Unplug HDMI before that reboot. The LCD should show the splash, then the disclaimer. Plug the monitor back in only if the LCD stays dark. After reboot, run ``scripts/factory-smoke-test.sh`` (it detects ``PIWALLETSV_PRODUCT=pro``: touch service + camera; skips bonnet SPI/GPIO).
 
 Seal a **re-flashed** card from the HDMI console (not over SSH). Omit `--keep-ssh` and `--keep-radios`, and pass `--local`:
 

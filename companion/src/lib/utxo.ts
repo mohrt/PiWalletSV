@@ -20,9 +20,9 @@
  * The scanner uses WoC's bulk endpoint via
  * {@link WocClient.getUnspentBatch} — up to
  * {@link WOC_BULK_BATCH_MAX} addresses per HTTP request. A typical
- * empty-wallet scan therefore costs **2 API calls** (one bulk per
- * branch), not 40 individual GETs, which sails comfortably under
- * WoC's ~3 req/s unauthenticated rate limit.
+ * empty-wallet scan costs **two bulk batches per branch** (confirmed
+ * then unconfirmed per batch), paced by {@link WocClient}'s min interval,
+ * not 40 individual GETs.
  */
 import {
   CHANGE_BRANCH,
@@ -37,8 +37,17 @@ import {
 } from "./woc.js";
 
 export const DEFAULT_GAP_LIMIT = 20;
+export const MIN_GAP_LIMIT = 1;
+export const MAX_GAP_LIMIT = 500;
 /** Default addresses derived per bulk WoC call. Capped at the WoC bulk max. */
 export const DEFAULT_BATCH = WOC_BULK_BATCH_MAX;
+
+/** A wallet's stored gap, or {@link DEFAULT_GAP_LIMIT} when unset or invalid. */
+export function walletGapLimit(value: number | undefined): number {
+  if (value == null || !Number.isInteger(value)) return DEFAULT_GAP_LIMIT;
+  if (value < MIN_GAP_LIMIT || value > MAX_GAP_LIMIT) return DEFAULT_GAP_LIMIT;
+  return value;
+}
 
 export interface WalletUtxo {
   txid: string;

@@ -21,6 +21,32 @@ def _mock_display_lock(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bonnet_app, "_acquire_display_lock", lambda: True)
 
 
+@pytest.fixture(autouse=True)
+def _skip_boot_splash(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Boot splash waits 1.5s on wall clock; integration tests skip it."""
+    from piwallet.bonnet import app as bonnet_app
+
+    monkeypatch.setattr(bonnet_app, "run_boot_splash", lambda *a, **kw: "continue")
+
+
+@pytest.fixture(autouse=True)
+def _fast_run_screen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Avoid wall-clock ``sleep`` in the UI loop; auto-pick New vault on first boot."""
+    from piwallet.bonnet import app as bonnet_app
+
+    real = bonnet_app.run_screen
+
+    def _fast(display, input_mgr, screen, **kwargs):
+        if type(screen).__name__ == "_FirstBootChooser":
+            screen.done = True
+            screen.result = "new"
+            return "new"
+        kwargs["sleep"] = False
+        return real(display, input_mgr, screen, **kwargs)
+
+    monkeypatch.setattr(bonnet_app, "run_screen", _fast)
+
+
 @pytest.fixture()
 def fresh_vault(tmp_path: Path) -> tuple[Path, str]:
     """A vault containing one wallet under PIN 123456."""
@@ -65,10 +91,9 @@ def test_no_vault_drives_vault_setup_flow(
     tmp_path: Path,
     accepted_terms: Path,
 ) -> None:
-    """If the vault is missing, run_bonnet enters first-boot vault
-    setup. We can't drive the PinSetupScreen inside this integration
-    test cheaply, so we stub ``run_vault_setup`` to return ``None``
-    and verify the legacy "Vault setup failed" exit-1 fallback fires.
+    """If the vault is missing, run_bonnet shows First setup → New vault
+    then ``run_vault_setup``. We stub setup to return ``None`` and verify
+    the exit-1 "Vault setup failed" fallback fires.
 
     The positive path is covered end-to-end in
     ``tests/test_bonnet_vault_setup.py``; here we only assert the
@@ -217,7 +242,6 @@ def test_persisted_settings_apply_at_run_bonnet_boot(
     backend = FakeInputBackend()
     mgr = InputManager(backend)
     display = HeadlessDisplay()
-
     code = run_bonnet(
         vault_path=tmp_path / "missing-vault.bin",
         display=display,

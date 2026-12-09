@@ -75,12 +75,14 @@ else
     fail "pwsv user missing"
 fi
 
-section "exclusive camera access (stop bonnet)"
+section "exclusive camera access (stop UI service)"
 prepare_camera_exclusive_access
 if [[ "${CAMERA_BONNET_WAS_ACTIVE:-0}" -eq 1 ]]; then
     info "stopped piwallet-bonnet for sensor access"
+elif [[ "${CAMERA_TOUCH_WAS_ACTIVE:-0}" -eq 1 ]]; then
+    info "stopped piwallet-touch for sensor access"
 else
-    info "bonnet was already stopped"
+    info "wallet UI was already stopped"
 fi
 
 section "picamera2 camera count (pwsv)"

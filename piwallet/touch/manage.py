@@ -378,7 +378,7 @@ class ManageFlow:
 
     def _draw_receive(self, fb: FrameBuffer) -> None:
         fb.clear(COLOR_BG)
-        draw_text(fb, 12, 8, f"Address {self._index + 1}", size=18, color=COLOR_FG)
+        draw_text(fb, 12, 8, f"Address #{self._index}", size=18, color=COLOR_FG)
         _draw_cancel(fb, self.width, held=self._down == "cancel", label="Back")
         if self._address:
             qr_x, qr_y, side, _bright, _dim = self._qr_layout()

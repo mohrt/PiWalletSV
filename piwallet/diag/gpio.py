@@ -74,6 +74,14 @@ def check_gpio_pins() -> list[CheckResult]:
             )
             for name in _EXPECTED_PINS.values()
         ]
+    except Exception as exc:
+        return [
+            CheckResult(
+                name="gpio_bonnet",
+                ok=None,
+                detail=f"Bonnet GPIO unavailable (Pro or UI using GPIO): {exc}",
+            )
+        ]
 
     results: list[CheckResult] = []
     for pin, name in _EXPECTED_PINS.items():

@@ -996,7 +996,11 @@
     card.appendChild(head);
 
     const meta = el("dl", "piwalletsv-operator-order-meta");
-    meta.appendChild(metaRow("Product", displayProductName(order.product_name || order.sku || "—") || "—"));
+    const qty = Math.max(parseInt(order.quantity, 10) || 1, 1);
+    const productLabel = displayProductName(order.product_name || order.sku || "—") || "—";
+    meta.appendChild(
+      metaRow("Product", qty > 1 ? productLabel + " × " + qty : productLabel)
+    );
     meta.appendChild(metaRow("Payment", paymentMetaValue(order)));
     meta.appendChild(metaRow("Created", formatWhen(order.created_at)));
     meta.appendChild(metaRow("Paid", formatWhen(order.paid_at)));
@@ -1104,7 +1108,11 @@
     card.appendChild(head);
 
     const meta = el("dl", "piwalletsv-operator-order-meta");
-    meta.appendChild(metaRow("Product", displayProductName(order.product_name || order.sku || "—") || "—"));
+    const qty = Math.max(parseInt(order.quantity, 10) || 1, 1);
+    const productLabel = displayProductName(order.product_name || order.sku || "—") || "—";
+    meta.appendChild(
+      metaRow("Product", qty > 1 ? productLabel + " × " + qty : productLabel)
+    );
     meta.appendChild(metaRow("Payment", paymentMetaValue(order)));
     if (order.bsv_reference) {
       meta.appendChild(metaRow("BSV ref", order.bsv_reference));
