@@ -686,25 +686,10 @@ def run_bonnet(
                     def draw(self, fb: FrameBuffer) -> None:
                         self._list.draw(fb)
     
-                chooser = _FirstBootChooser()
-                run_screen(
-                    display,
-                    input_mgr,
-                    chooser,
-                    target_fps=target_fps,
-                    idle_wake=idle_wake,
-                )
-                if chooser.result == "usb":
-                    flow = run_usb_restore(
-                        display,
-                        input_mgr,
-                        vault_path=vault_path,
-                        settings_path=settings_path,
-                        target_fps=target_fps,
-                        idle_wake=idle_wake,
-                    )
+                pin: str | None = None
+                while True:
                     vault = Vault(vault_path)
-                    if flow == "ok" and vault.is_initialized:
+                    if vault.is_initialized:
                         outcome = _run_unlock_screen(
                             display,
                             input_mgr,
@@ -719,76 +704,67 @@ def run_bonnet(
                             return 3
                         assert outcome.kind == "ok" and outcome.pin is not None
                         pin = outcome.pin
-                    elif flow == "cancelled":
-                        chooser = _FirstBootChooser()
-                        run_screen(
-                            display,
-                            input_mgr,
-                            chooser,
-                            target_fps=target_fps,
-                            idle_wake=idle_wake,
-                        )
-                        if chooser.result != "new":
-                            return 2
-                        setup_result = run_vault_setup(
-                            display,
-                            input_mgr,
-                            vault_path,
-                            target_fps=target_fps,
-                            idle_wake=idle_wake,
-                        )
-                        if setup_result is None:
-                            _show_message(
-                                display,
-                                title="No vault",
-                                body=(
-                                    "Vault setup failed. Try `piwallet vault init` "
-                                    "from the CLI."
-                                ),
-                            )
-                            return 1
-                        vault, pin = setup_result
-                    elif flow != "ok":
-                        return 2
-                    else:
-                        setup_result = run_vault_setup(
-                            display,
-                            input_mgr,
-                            vault_path,
-                            target_fps=target_fps,
-                            idle_wake=idle_wake,
-                        )
-                        if setup_result is None:
-                            _show_message(
-                                display,
-                                title="No vault",
-                                body=(
-                                    "Vault setup failed. Try `piwallet vault init` "
-                                    "from the CLI."
-                                ),
-                            )
-                            return 1
-                        vault, pin = setup_result
-                elif chooser.result == "new":
-                    setup_result = run_vault_setup(
+                        break
+
+                    chooser = _FirstBootChooser()
+                    run_screen(
                         display,
                         input_mgr,
-                        vault_path,
+                        chooser,
                         target_fps=target_fps,
                         idle_wake=idle_wake,
                     )
-                    if setup_result is None:
-                        _show_message(
+                    if chooser.result == "usb":
+                        flow = run_usb_restore(
                             display,
-                            title="No vault",
-                            body=(
-                                "Vault setup failed. Try `piwallet vault init` "
-                                "from the CLI."
-                            ),
+                            input_mgr,
+                            vault_path=vault_path,
+                            settings_path=settings_path,
+                            target_fps=target_fps,
+                            idle_wake=idle_wake,
                         )
-                        return 1
-                    vault, pin = setup_result
-                else:
+                        # cancelled / failed / empty restore: stay in this loop
+                        # (do not exit — systemd would restart with a blank pause).
+                        if flow != "ok":
+                            continue
+                        vault = Vault(vault_path)
+                        if not vault.is_initialized:
+                            continue
+                        outcome = _run_unlock_screen(
+                            display,
+                            input_mgr,
+                            vault,
+                            terms_path=terms_path,
+                            target_fps=target_fps,
+                            idle_wake=idle_wake,
+                        )
+                        if outcome is None:
+                            return 2
+                        if outcome.kind == "wiped":
+                            return 3
+                        assert outcome.kind == "ok" and outcome.pin is not None
+                        pin = outcome.pin
+                        break
+                    if chooser.result == "new":
+                        setup_result = run_vault_setup(
+                            display,
+                            input_mgr,
+                            vault_path,
+                            target_fps=target_fps,
+                            idle_wake=idle_wake,
+                        )
+                        if setup_result is None:
+                            _show_message(
+                                display,
+                                title="No vault",
+                                body=(
+                                    "Vault setup failed. Try `piwallet vault init` "
+                                    "from the CLI."
+                                ),
+                            )
+                            return 1
+                        vault, pin = setup_result
+                        break
                     return 2
             else:
                 outcome = _run_unlock_screen(
