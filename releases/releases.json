@@ -22,6 +22,26 @@
       "notes": "Beta — destination on Pi confirm, strict P2PKH labeling (PR #3). Fill sha256 and image_id after capture."
     },
     {
+      "version": "0.1.0-r4",
+      "tag": "v0.1.0-r4-pro-pi3",
+      "channel": "pro-pi3",
+      "board": "pro-pi3",
+      "hardware": "Raspberry Pi 3 Model B (64-bit aarch64)",
+      "display": "Waveshare 3.5 inch LCD (F)",
+      "camera": "ArduCam OV5647",
+      "github_release": "https://github.com/mohrt/PiWalletSV/releases/tag/v0.1.0-r4-pro-pi3",
+      "assets": {
+        "image_xz": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4-pro-pi3/piwalletsv-0.1.0-r4-pro-pi3-beta.img.xz",
+        "image_asc": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4-pro-pi3/piwalletsv-0.1.0-r4-pro-pi3-beta.img.xz.asc",
+        "sha256sums": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4-pro-pi3/SHA256SUMS",
+        "sha256sums_asc": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4-pro-pi3/SHA256SUMS.asc"
+      },
+      "sha256": null,
+      "image_id": null,
+      "published_at": null,
+      "notes": "Pro beta — same firmware line as v0.1.0-r4 (destination on confirm, strict P2PKH). Fill sha256 and image_id after capture."
+    },
+    {
       "version": "0.1.0-r1",
       "tag": "v0.1.0-r1-pro-pi3",
       "channel": "pro-pi3",
