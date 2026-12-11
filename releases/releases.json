@@ -16,10 +16,10 @@
         "sha256sums": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4/SHA256SUMS",
         "sha256sums_asc": "https://github.com/mohrt/PiWalletSV/releases/download/v0.1.0-r4/SHA256SUMS.asc"
       },
-      "sha256": null,
-      "image_id": null,
-      "published_at": null,
-      "notes": "Beta — destination on Pi confirm, strict P2PKH labeling (PR #3). Fill sha256 and image_id after capture."
+      "sha256": "fa17222525fb132059bba6cda6f1641a066f1a28eefe8575520d6df3200ea2c7",
+      "image_id": "342f8837",
+      "published_at": "2026-12-10T20:45:27Z",
+      "notes": "Beta \u2014 destination on Pi confirm, strict P2PKH labeling (PR #3)."
     },
     {
       "version": "0.1.0-r4",
@@ -39,7 +39,7 @@
       "sha256": null,
       "image_id": null,
       "published_at": null,
-      "notes": "Pro beta — same firmware line as v0.1.0-r4 (destination on confirm, strict P2PKH). Fill sha256 and image_id after capture."
+      "notes": "Pro beta \u2014 same firmware line as v0.1.0-r4 (destination on confirm, strict P2PKH). Fill sha256 and image_id after capture."
     },
     {
       "version": "0.1.0-r1",
