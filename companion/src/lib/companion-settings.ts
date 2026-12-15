@@ -8,6 +8,13 @@
  */
 import type { AddressBookEntry } from "./address-book.js";
 import { exportAddressBookBackup, applyAddressBookBackup, validateAddressBookBackup } from "./address-book.js";
+import {
+  AUTO_LOCK_CHOICES,
+  DEFAULT_AUTO_LOCK_SECONDS,
+  appLockEnabledForBackup,
+  getAutoLockSeconds,
+  setAutoLockSeconds,
+} from "./app-lock.js";
 import type { WalletListSort } from "./wallets.js";
 
 export type FeeTier = "economy" | "standard" | "priority" | "custom";
@@ -34,6 +41,9 @@ export interface CompanionSettingsBackup {
   listSort?: WalletListSort;
   theme?: ThemePreference;
   addressBook?: AddressBookEntry[];
+  /** Hint on import: lock was on; verifier is never migrated. */
+  appLockEnabled?: boolean;
+  appLockAutoLockSeconds?: number;
 }
 
 const FEE_TIERS: FeeTier[] = ["economy", "standard", "priority", "custom"];
@@ -131,6 +141,14 @@ export function exportCompanionSettings(): CompanionSettingsBackup {
   const book = exportAddressBookBackup();
   if (book.length > 0) out.addressBook = book;
 
+  if (appLockEnabledForBackup()) out.appLockEnabled = true;
+  const autoLock = getAutoLockSeconds();
+  if (autoLock !== DEFAULT_AUTO_LOCK_SECONDS) {
+    out.appLockAutoLockSeconds = autoLock;
+  } else if (out.appLockEnabled) {
+    out.appLockAutoLockSeconds = autoLock;
+  }
+
   return out;
 }
 
@@ -165,6 +183,11 @@ export function applyCompanionSettings(settings: CompanionSettingsBackup): void 
     store.setItem(KEY_THEME, settings.theme);
   }
   applyAddressBookBackup(settings.addressBook);
+  if (settings.appLockAutoLockSeconds !== undefined) {
+    if (AUTO_LOCK_CHOICES.some((c) => c.seconds === settings.appLockAutoLockSeconds)) {
+      setAutoLockSeconds(settings.appLockAutoLockSeconds);
+    }
+  }
 }
 
 function validateSettings(raw: unknown): CompanionSettingsBackup | undefined {
@@ -219,6 +242,21 @@ function validateSettings(raw: unknown): CompanionSettingsBackup | undefined {
   }
   if (s.addressBook !== undefined) {
     out.addressBook = validateAddressBookBackup(s.addressBook);
+  }
+  if (s.appLockEnabled !== undefined) {
+    if (typeof s.appLockEnabled !== "boolean") {
+      throw new Error("settings.appLockEnabled invalid");
+    }
+    out.appLockEnabled = s.appLockEnabled;
+  }
+  if (s.appLockAutoLockSeconds !== undefined) {
+    if (
+      !Number.isInteger(s.appLockAutoLockSeconds) ||
+      !AUTO_LOCK_CHOICES.some((c) => c.seconds === s.appLockAutoLockSeconds)
+    ) {
+      throw new Error("settings.appLockAutoLockSeconds invalid");
+    }
+    out.appLockAutoLockSeconds = s.appLockAutoLockSeconds as number;
   }
 
   return Object.keys(out).length > 0 ? out : undefined;

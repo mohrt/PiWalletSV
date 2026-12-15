@@ -1012,6 +1012,80 @@ body.terms-locked {
   flex: 0 0 auto;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pin-lock-stack {
+  width: 100%;
+  max-width: 16rem;
+  margin-inline: auto;
+}
+
+.pin-lock-field {
+  display: block;
+}
+
+.pin-lock-field .pin-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pin-input {
+  font-size: 1.35rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(3.2rem, 1fr));
+  gap: 0.45rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.pin-lock-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.pin-lock-actions button {
+  width: 100%;
+  text-align: center;
+}
+
+.pin-pad-key {
+  font-size: 1.1rem;
+  padding: 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border, #333);
+  background: var(--surface-2, #22262f);
+  color: var(--text, #eef);
+  cursor: pointer;
+}
+
+.pin-pad-key.pin-pad-muted {
+  font-size: 0.85rem;
+}
+
+.app-lock-page .card {
+  max-width: 22rem;
+}
+
+.app-lock-page .app-lock-footer-link {
+  text-align: center;
+  margin-top: 0.75rem;
+}
+
 /* =========================================================================
    Tab navigation
    ========================================================================= */

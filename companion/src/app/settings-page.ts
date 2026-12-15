@@ -10,6 +10,7 @@
  *   - Default network for new wallet pairings (main / test)
  *   - Clear all data (removes all IndexedDB wallets + localStorage)
  */
+import { promptTurnOffAppLock, runAppLockPinSetup } from "./app-lock-setup-modal.js";
 import { renderHeader } from "./nav.js";
 import { _clearAllWallets, listWallets } from "../lib/wallets.js";
 import {
@@ -51,6 +52,15 @@ import {
   wirePw1QrControls,
   type Pw1QrPlayback,
 } from "../lib/pw1-qr-playback.js";
+import {
+  AUTO_LOCK_CHOICES,
+  getAutoLockSeconds,
+  isAppLockEnabled,
+  requestCompanionLockNow,
+  setAutoLockSeconds,
+  setOnboardingState,
+} from "../lib/app-lock.js";
+import { DOCS_BASE_URL } from "../lib/config.js";
 import { WocClient, effectiveWocBase } from "../lib/woc.js";
 import {
   DEFAULT_FEE_RATE_SATSKB,
@@ -95,6 +105,12 @@ export function mountSettingsPage(root: HTMLElement): () => void {
   const fiatCurrency   = getFiatCurrency();
   const defaultNetwork = getDefaultNetwork();
   const themePref        = getThemePreference();
+  const appLockOn        = isAppLockEnabled();
+  const appLockTimeout   = getAutoLockSeconds();
+  const appLockSelectOptions = AUTO_LOCK_CHOICES.map(
+    (c) =>
+      `<option value="${c.seconds}"${c.seconds === appLockTimeout ? " selected" : ""}>${c.label}</option>`,
+  ).join("");
 
   const sel = (v: string, cur: string) => v === cur ? " selected" : "";
 
@@ -395,6 +411,40 @@ export function mountSettingsPage(root: HTMLElement): () => void {
       </section>
 
       <section class="card">
+        <h2>Security</h2>
+        <p class="muted-line">
+          Optional PIN so someone with your unlocked phone cannot open this
+          companion. This is <strong>not</strong> your Pi device PIN.
+          <a href="${DOCS_BASE_URL}/security/#companion-app-lock"
+            target="_blank" rel="noopener noreferrer">Learn more ↗</a>
+        </p>
+        <p id="appLockStatus" class="muted-line">
+          ${appLockOn ? "App lock is on." : "App lock is off."}
+        </p>
+        <label class="field">
+          Auto-lock after you leave the app
+          <select id="appLockAutoLock"${appLockOn ? "" : " disabled"}>
+            ${appLockSelectOptions}
+          </select>
+        </label>
+        <div class="actions">
+          <button id="appLockEnableBtn" type="button"${appLockOn ? " hidden" : ""}>
+            Require PIN to open…
+          </button>
+          <button id="appLockChangeBtn" type="button"${appLockOn ? "" : " hidden"}>
+            Change PIN…
+          </button>
+          <button id="appLockDisableBtn" type="button"${appLockOn ? "" : " hidden"}>
+            Turn off app lock…
+          </button>
+          <button id="appLockNowBtn" type="button"${appLockOn ? "" : " hidden"}>
+            Lock now
+          </button>
+        </div>
+        <p id="appLockSettingsStatus" class="muted-line" aria-live="polite"></p>
+      </section>
+
+      <section class="card">
         <h2>Data</h2>
         <p class="muted-line">
           Remove all paired wallets and companion preferences from this
@@ -432,6 +482,13 @@ export function mountSettingsPage(root: HTMLElement): () => void {
   const $clearConfirm    = root.querySelector<HTMLButtonElement>("#clearConfirm")!;
   const $clearCancel     = root.querySelector<HTMLButtonElement>("#clearCancel")!;
   const $clearStatus     = root.querySelector<HTMLElement>("#clearStatus")!;
+  const $appLockStatus   = root.querySelector<HTMLElement>("#appLockStatus")!;
+  const $appLockAutoLock = root.querySelector<HTMLSelectElement>("#appLockAutoLock")!;
+  const $appLockEnable   = root.querySelector<HTMLButtonElement>("#appLockEnableBtn")!;
+  const $appLockChange   = root.querySelector<HTMLButtonElement>("#appLockChangeBtn")!;
+  const $appLockDisable  = root.querySelector<HTMLButtonElement>("#appLockDisableBtn")!;
+  const $appLockNow      = root.querySelector<HTMLButtonElement>("#appLockNowBtn")!;
+  const $appLockMsg      = root.querySelector<HTMLElement>("#appLockSettingsStatus")!;
   const $savedBanner     = root.querySelector<HTMLElement>("#settingsSavedBanner")!;
   const $customRateInput = root.querySelector<HTMLInputElement>("#sCustomRate")!;
   const $customRateStatus = root.querySelector<HTMLElement>("#customRateStatus")!;
@@ -1255,6 +1312,58 @@ export function mountSettingsPage(root: HTMLElement): () => void {
       },
       onStopped: () => stopImportQrScan(),
     });
+  });
+
+  function syncAppLockUi(message = ""): void {
+    const on = isAppLockEnabled();
+    $appLockStatus.textContent = on ? "App lock is on." : "App lock is off.";
+    $appLockEnable.hidden = on;
+    $appLockChange.hidden = !on;
+    $appLockDisable.hidden = !on;
+    $appLockNow.hidden = !on;
+    $appLockAutoLock.disabled = !on;
+    $appLockMsg.textContent = message;
+  }
+
+  $appLockAutoLock.addEventListener("change", () => {
+    setAutoLockSeconds(Number.parseInt($appLockAutoLock.value, 10));
+    flashSaved();
+    syncAppLockUi();
+  });
+
+  $appLockEnable.addEventListener("click", () => {
+    runAppLockPinSetup({
+      mode: "create",
+      onDone: () => {
+        setOnboardingState("set");
+        syncAppLockUi("Companion PIN enabled.");
+        flashSaved();
+      },
+    });
+  });
+
+  $appLockChange.addEventListener("click", () => {
+    runAppLockPinSetup({
+      mode: "change",
+      onDone: () => {
+        syncAppLockUi("Companion PIN updated.");
+        flashSaved();
+      },
+    });
+  });
+
+  $appLockDisable.addEventListener("click", () => {
+    promptTurnOffAppLock(() => {
+      setOnboardingState("skipped");
+      syncAppLockUi("App lock turned off.");
+      flashSaved();
+    });
+  });
+
+  $appLockNow.addEventListener("click", () => {
+    if (!requestCompanionLockNow()) {
+      syncAppLockUi("Turn on app lock first.");
+    }
   });
 
   // ---- clear all data ----

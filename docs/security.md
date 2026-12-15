@@ -51,7 +51,44 @@ The complete disclosure / reporting policy lives in the project's
   Screen; standalone Home Screen apps are largely exempt from Safari’s
   seven-day ITP timer.
 
-## 2. The PIN protects an encrypted vault, not magic
+## Companion app lock {: #companion-app-lock }
+
+The companion PWA can optionally ask for a **companion PIN** when you open
+it or return after leaving the app (**Settings → Security** in the
+companion, not on the Pi). Configure it on first launch or any time later.
+
+This is **not** your Pi vault PIN. The device PIN never leaves the Pi;
+section 2 below is only about the **encrypted vault on the Pi**.
+
+| Topic | Companion app lock | Pi vault PIN (§2 below) |
+|-------|-------------------|-------------------------|
+| Where | Phone/browser companion | Raspberry Pi signer |
+| Protects | Watch-only list in this browser | Seed / signing keys on device |
+| Forgot PIN | Clear site data; re-pair or import backup | Seed phrase recovery |
+
+**What app lock does:** Casual-access screen gate. If someone picks up your
+unlocked phone, they should not browse your watch-only wallet list without
+the companion PIN. **Lock now** in Settings ends the current unlocked
+session immediately.
+
+**What it does not do:** It does **not** encrypt your browser profile.
+Anyone who copies `IndexedDB` / `localStorage` off the device can still read
+paired xpubs and labels offline.
+
+**Auto-lock:** After you leave the app, require the PIN again (timeout is
+configurable, including immediately).
+
+**Backups:** Export may record that lock was enabled and your timeout
+preference; the PIN verifier is never migrated — set a new PIN on each
+browser.
+
+**Forgot companion PIN:** No bypass on the lock screen (that would let
+anyone with your phone disable the lock). While **unlocked**, use
+**Settings → Security → Turn off app lock** (current PIN required). If you
+are locked out, clear **this site’s** data in browser settings, then
+re-pair from the Pi or import a backup — funds remain on the Pi.
+
+## 2. The Pi vault PIN protects an encrypted vault, not magic
 
 - The Pi's vault file (`~/.piwallet/vault.bin`) is AES-GCM encrypted.
   The key is derived from your PIN with

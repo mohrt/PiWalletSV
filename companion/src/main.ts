@@ -1,12 +1,25 @@
 import "./app/styles.css";
+import { ensureAppLockOnboarding } from "./app/app-lock-onboarding.js";
+import { mountAppLockScreen } from "./app/app-lock-screen.js";
 import { mountNoWalletsHere, mountPassPage } from "./app/pass-page.js";
 import { mountScannerPage } from "./app/scanner.js";
 import { mountSettingsPage } from "./app/settings-page.js";
 import { ensureTermsAccepted } from "./app/terms-modal.js";
 import { mountWalletDetailPage } from "./app/wallet-detail.js";
 import { mountWalletsPage } from "./app/wallets-page.js";
-import { DOCS_BASE_URL } from "./lib/config.js";
+import {
+  APP_LOCK_NOW_EVENT,
+  isAppLockEnabled,
+  isSessionUnlocked,
+  lockSession,
+  migrateLegacyAppLockOnboarding,
+  noteDocumentHidden,
+  resetHiddenTracking,
+  shouldLockOnResume,
+} from "./lib/app-lock.js";
+import { DOCS_BASE_URL, docsUrl } from "./lib/config.js";
 import { requestUrlFromHash } from "./lib/pass-protocol.js";
+import { isTermsAccepted } from "./lib/terms.js";
 import { listWallets } from "./lib/wallets.js";
 import { captureInstallPrompt } from "./lib/pwa-install.js";
 import { applyTheme, watchSystemTheme } from "./lib/theme.js";
@@ -22,9 +35,22 @@ if (footerVersion) {
   footerVersion.textContent = formatAppVersion(APP_VERSION);
 }
 
+function syncFooterDocsLinks(): void {
+  const home = document.getElementById("footerDocsHome");
+  const security = document.getElementById("footerDocsSecurity");
+  const disclaimer = document.getElementById("footerDocsDisclaimer");
+  if (home) home.setAttribute("href", docsUrl());
+  if (security) security.setAttribute("href", docsUrl("security/"));
+  if (disclaimer) disclaimer.setAttribute("href", docsUrl("disclaimer/"));
+}
+syncFooterDocsLinks();
+
 type Teardown = (() => void) | void;
 
 let pageTeardown: (() => void) | null = null;
+let lockScreenTeardown: (() => void) | null = null;
+let appLockGateActive = false;
+let unlockWaiters: Array<() => void> = [];
 
 // Default landing surface. The companion is now an operational wallet —
 // it lands on the wallets list (or its empty state if none are paired
@@ -45,7 +71,7 @@ window.addEventListener("beforeunload", () => {
 });
 
 function render(): void {
-  if (!app) return;
+  if (!app || appLockGateActive) return;
   if (pageTeardown) {
     try {
       pageTeardown();
@@ -120,15 +146,82 @@ function render(): void {
 }
 
 let started = false;
+
+function releaseLockGate(): void {
+  appLockGateActive = false;
+  if (lockScreenTeardown) {
+    lockScreenTeardown();
+    lockScreenTeardown = null;
+  }
+  resetHiddenTracking();
+  const wait = unlockWaiters;
+  unlockWaiters = [];
+  for (const w of wait) w();
+}
+
+function ensureAppUnlocked(): Promise<void> {
+  if (!app) return Promise.resolve();
+  if (!isAppLockEnabled() || isSessionUnlocked()) {
+    return Promise.resolve();
+  }
+  if (appLockGateActive) {
+    return new Promise((resolve) => {
+      unlockWaiters.push(resolve);
+    });
+  }
+  appLockGateActive = true;
+  if (pageTeardown) {
+    try {
+      pageTeardown();
+    } catch (e) {
+      console.error("page teardown failed:", e);
+    }
+    pageTeardown = null;
+  }
+  app.innerHTML = "";
+  return new Promise((resolve) => {
+    unlockWaiters.push(resolve);
+    lockScreenTeardown = mountAppLockScreen(app, {
+      onUnlocked: releaseLockGate,
+    });
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    noteDocumentHidden();
+    return;
+  }
+  if (!started || appLockGateActive) return;
+  if (shouldLockOnResume()) {
+    lockSession();
+    void ensureAppUnlocked().then(() => render());
+    return;
+  }
+  resetHiddenTracking();
+});
+
 window.addEventListener("hashchange", () => {
-  if (started) render();
+  if (started && !appLockGateActive) render();
+});
+
+window.addEventListener(APP_LOCK_NOW_EVENT, () => {
+  if (!started || appLockGateActive) return;
+  void ensureAppUnlocked().then(() => render());
 });
 window.addEventListener("beforeunload", () => {
   if (pageTeardown) pageTeardown();
+  if (lockScreenTeardown) lockScreenTeardown();
 });
 
 async function begin(route?: string): Promise<void> {
+  const termsAlreadyAccepted = isTermsAccepted();
   await ensureTermsAccepted();
+  if (termsAlreadyAccepted) {
+    migrateLegacyAppLockOnboarding();
+  }
+  await ensureAppLockOnboarding();
+  await ensureAppUnlocked();
   started = true;
   if (route && window.location.hash !== route) {
     window.location.hash = route;

@@ -23,9 +23,29 @@
  *
  * publish.sh sets `VITE_DOCS_BASE_URL=https://dev.piwalletsv.com` for
  * `--env dev` builds and leaves it unset for `--env prod`.
+ *
+ * At runtime, the official app hosts always win over the baked-in value
+ * so a mis-built dev bundle cannot send `app.dev.*` visitors to prod docs.
  */
-export const DOCS_BASE_URL: string =
-  import.meta.env.VITE_DOCS_BASE_URL ?? "https://piwalletsv.com";
+const DEFAULT_DOCS_BASE = "https://piwalletsv.com";
+
+const BUILD_DOCS_BASE: string =
+  import.meta.env.VITE_DOCS_BASE_URL ?? DEFAULT_DOCS_BASE;
+
+/** Resolve docs host from companion hostname (browser only). */
+export function docsBaseForCompanionHost(hostname: string): string | null {
+  const host = hostname.toLowerCase();
+  if (host === "app.dev.piwalletsv.com") return "https://dev.piwalletsv.com";
+  if (host === "app.piwalletsv.com") return DEFAULT_DOCS_BASE;
+  return null;
+}
+
+function runtimeDocsBase(): string | null {
+  if (typeof window === "undefined") return null;
+  return docsBaseForCompanionHost(window.location.hostname);
+}
+
+export const DOCS_BASE_URL: string = runtimeDocsBase() ?? BUILD_DOCS_BASE;
 
 /**
  * PiWallet Pass sign-in for PiWallet Pay, which has not launched yet.
