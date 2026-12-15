@@ -596,6 +596,64 @@
       }
 
       if ((order.status === "paid" || order.status === "fulfilled") && !labelReady) {
+        const parcelMeta = (order.label_parcel && order.label_parcel.defaults) || {
+          length_in: 0,
+          width_in: 0,
+          depth_in: 0,
+          weight_oz: 0,
+        };
+        const presetDims = (order.label_parcel && order.label_parcel.preset_dimensions) || {};
+        const catalogDefaults = (order.label_parcel && order.label_parcel.defaults) || parcelMeta;
+
+        const parcelForm = el("div", "piwalletsv-operator-parcel-form");
+        parcelForm.appendChild(
+          el(
+            "p",
+            "piwalletsv-operator-panel-copy",
+            "Set package size and weight (bubble mailer: length × width × packed thickness), then get rates."
+          )
+        );
+
+        const presetSelect = document.createElement("select");
+        presetSelect.className = "piwalletsv-operator-select";
+        const presetList =
+          (order.label_parcel && order.label_parcel.presets) ||
+          [{ id: "catalog", label: "Catalog (this SKU)" }];
+        presetList.forEach(function (p) {
+          const opt = document.createElement("option");
+          opt.value = p.id || "";
+          opt.textContent = p.label || p.id || "";
+          presetSelect.appendChild(opt);
+        });
+
+        function makeParcelNumberInput(labelText, initial) {
+          const wrap = el("label", "piwalletsv-operator-field");
+          wrap.appendChild(el("span", "piwalletsv-operator-label", labelText));
+          const input = document.createElement("input");
+          input.type = "number";
+          input.step = "0.01";
+          input.min = "0.1";
+          input.className = "piwalletsv-operator-input";
+          input.value = String(initial != null ? initial : "");
+          wrap.appendChild(input);
+          return { wrap: wrap, input: input };
+        }
+
+        const lengthField = makeParcelNumberInput("Length (in)", parcelMeta.length_in);
+        const widthField = makeParcelNumberInput("Width (in)", parcelMeta.width_in);
+        const depthField = makeParcelNumberInput("Thickness (in)", parcelMeta.depth_in);
+        const weightField = makeParcelNumberInput("Weight (oz)", parcelMeta.weight_oz);
+
+        const presetWrap = el("label", "piwalletsv-operator-field");
+        presetWrap.appendChild(el("span", "piwalletsv-operator-label", "Preset (fills size)"));
+        presetWrap.appendChild(presetSelect);
+
+        parcelForm.appendChild(presetWrap);
+        parcelForm.appendChild(lengthField.wrap);
+        parcelForm.appendChild(widthField.wrap);
+        parcelForm.appendChild(depthField.wrap);
+        parcelForm.appendChild(weightField.wrap);
+
         const ratesPanel = el("div", "piwalletsv-operator-rates");
         ratesPanel.hidden = true;
         let selectedRateId = "";
@@ -649,12 +707,87 @@
           return Number(amount).toFixed(2) + " " + cur;
         }
 
+        function applyPresetToFields(presetId) {
+          if (presetId === "catalog" && catalogDefaults) {
+            lengthField.input.value = String(catalogDefaults.length_in || "");
+            widthField.input.value = String(catalogDefaults.width_in || "");
+            depthField.input.value = String(catalogDefaults.depth_in || "");
+            return;
+          }
+          const dims = presetDims[presetId];
+          if (dims) {
+            lengthField.input.value = String(dims.length_in || "");
+            widthField.input.value = String(dims.width_in || "");
+            depthField.input.value = String(dims.depth_in || "");
+          }
+        }
+
+        presetSelect.addEventListener("change", function () {
+          applyPresetToFields(presetSelect.value);
+          ratesLoaded = false;
+          selectedRateId = "";
+          ratesPanel.hidden = true;
+          syncBuyButton();
+        });
+
+        function parcelPayload() {
+          return {
+            length_in: Number(lengthField.input.value),
+            width_in: Number(widthField.input.value),
+            depth_in: Number(depthField.input.value),
+            weight_oz: Number(weightField.input.value),
+            parcel_preset: presetSelect.value || "catalog",
+          };
+        }
+
+        function parcelValid() {
+          const p = parcelPayload();
+          function ok(n) {
+            return typeof n === "number" && !isNaN(n) && n >= 0.1;
+          }
+          return ok(p.length_in) && ok(p.width_in) && ok(p.depth_in) && ok(p.weight_oz);
+        }
+
+        function invalidateRatesIfParcelChanged() {
+          if (ratesLoaded) {
+            ratesLoaded = false;
+            selectedRateId = "";
+            ratesPanel.hidden = true;
+            syncBuyButton();
+          }
+        }
+
+        [lengthField.input, widthField.input, depthField.input, weightField.input].forEach(
+          function (input) {
+            input.addEventListener("input", invalidateRatesIfParcelChanged);
+          }
+        );
+
         function renderRates(quote) {
           ratesPanel.innerHTML = "";
           ratesPanel.hidden = false;
           ratesLoaded = true;
           selectedRateId = "";
           syncBuyButton();
+
+          if (quote.parcel_used) {
+            const pu = quote.parcel_used;
+            ratesPanel.appendChild(
+              el(
+                "p",
+                "piwalletsv-operator-rates-note",
+                "Quoted parcel: " +
+                  Number(pu.length_in).toFixed(2) +
+                  " × " +
+                  Number(pu.width_in).toFixed(2) +
+                  " × " +
+                  Number(pu.depth_in).toFixed(2) +
+                  " in, " +
+                  Number(pu.weight_oz).toFixed(2) +
+                  " oz"
+              )
+            );
+          }
 
           const charged = order.shipping_cents;
           const chargedLabel = order.shipping_label || "Shipping charged";
@@ -720,12 +853,35 @@
           ratesPanel.appendChild(list);
         }
 
+        function parcelQueryString() {
+          const p = parcelPayload();
+          return (
+            "?length_in=" +
+            encodeURIComponent(String(p.length_in)) +
+            "&width_in=" +
+            encodeURIComponent(String(p.width_in)) +
+            "&depth_in=" +
+            encodeURIComponent(String(p.depth_in)) +
+            "&weight_oz=" +
+            encodeURIComponent(String(p.weight_oz)) +
+            "&parcel_preset=" +
+            encodeURIComponent(p.parcel_preset || "catalog")
+          );
+        }
+
         function loadRates() {
+          if (!parcelValid()) {
+            setActionError(container, "Enter length, width, thickness, and weight before getting rates.");
+            return;
+          }
           clearPanels(container);
           setBusy(ratesBtn, true);
           return api(
             "GET",
-            "/v1/admin/orders/" + encodeURIComponent(order.order_id) + "/label-rates"
+            "/v1/admin/orders/" +
+              encodeURIComponent(order.order_id) +
+              "/label-rates" +
+              parcelQueryString()
           )
             .then(function (quote) {
               renderRates(quote);
@@ -747,9 +903,16 @@
             setActionError(container, "Select a shipping rate before buying the label.");
             return;
           }
+          if (!parcelValid()) {
+            setActionError(container, "Enter length, width, thickness, and weight before buying the label.");
+            return;
+          }
           clearPanels(container);
           setBusy(buyBtn, true);
-          const body = selectedRateId ? { rate_object_id: selectedRateId } : {};
+          const body = parcelPayload();
+          if (selectedRateId) {
+            body.rate_object_id = selectedRateId;
+          }
           api(
             "POST",
             "/v1/admin/orders/" + encodeURIComponent(order.order_id) + "/fulfill",
@@ -769,6 +932,7 @@
             });
         });
 
+        container.appendChild(parcelForm);
         container.appendChild(ratesBtn);
         container.appendChild(buyBtn);
         container.appendChild(ratesPanel);

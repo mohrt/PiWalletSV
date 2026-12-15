@@ -12,4 +12,4 @@
 </div>
 
 <script src="/assets/store-order-display.js?v=order-qty"></script>
-<script src="/assets/store-operator.js?v=order-qty-row"></script>
+<script src="/assets/store-operator.js?v=label-parcel"></script>
