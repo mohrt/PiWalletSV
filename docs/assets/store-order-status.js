@@ -19,19 +19,15 @@
   const errorEl = root.querySelector("[data-order-error]");
   let pollTimer = null;
 
-  function formatUsd(cents) {
-    if (cents == null) {
-      return "—";
-    }
-    return "$" + (cents / 100).toFixed(2);
-  }
-
-  function displayProductName(name) {
-    return String(name || "")
-      .replace(/\s*\(Round\s*1\)\s*/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
+  const display = window.PiWalletStoreOrderDisplay || {};
+  const formatUsd =
+    display.formatUsd ||
+    function (cents) {
+      if (cents == null) {
+        return "—";
+      }
+      return "$" + (cents / 100).toFixed(2);
+    };
 
   function formatWhen(iso) {
     if (!iso) {
@@ -139,18 +135,33 @@
     setText(detail.querySelector("[data-order-status-label]"), statusLabel(data));
     setText(detail.querySelector("[data-order-status-hint]"), statusHint(data));
     setText(detail.querySelector("[data-order-id-display]"), data.order_id || "—");
-    setText(detail.querySelector("[data-product-name]"), displayProductName(data.product_name || "—") || "—");
+    const qty = display.orderQuantity ? display.orderQuantity(data) : 1;
+    const productLabel = display.formatProductWithQty
+      ? display.formatProductWithQty(data.product_name || "—", qty)
+      : data.product_name || "—";
+    setText(detail.querySelector("[data-product-name]"), productLabel);
 
-    const itemEl = detail.querySelector("[data-item-usd]");
-    if (itemEl) {
-      const itemCents =
-        data.item_subtotal_cents != null ? data.item_subtotal_cents : data.price_usd_cents;
-      setText(itemEl, formatUsd(itemCents));
+    const unitCents = display.orderUnitCents ? display.orderUnitCents(data) : data.price_usd_cents;
+    const subCents = display.itemSubtotalCents
+      ? display.itemSubtotalCents(data)
+      : data.item_subtotal_cents != null
+        ? data.item_subtotal_cents
+        : unitCents;
+
+    const unitRow = detail.querySelector('[data-order-pricing-row="unit"]');
+    if (unitRow) {
+      unitRow.hidden = qty <= 1;
+      setText(unitRow.querySelector("[data-unit-usd]"), formatUsd(unitCents));
     }
+    const subtotalLabel = detail.querySelector("[data-subtotal-label]");
+    if (subtotalLabel) {
+      subtotalLabel.textContent = qty > 1 ? "Subtotal" : "Item price";
+    }
+    setText(detail.querySelector("[data-subtotal-usd]"), formatUsd(subCents));
 
-    const hasBreakdown =
-      data.payment_method === "stripe" &&
-      (data.total_cents != null || data.shipping_cents != null || data.tax_cents != null);
+    const hasBreakdown = display.shouldShowUsdBreakdown
+      ? display.shouldShowUsdBreakdown(data)
+      : data.total_cents != null || data.shipping_cents != null || data.tax_cents != null;
 
     detail.querySelectorAll("[data-order-breakdown-row]").forEach(function (row) {
       row.hidden = !hasBreakdown;

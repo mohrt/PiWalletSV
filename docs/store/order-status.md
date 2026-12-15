@@ -42,9 +42,13 @@
       <th scope="row">Item</th>
       <td><span data-product-name>—</span></td>
     </tr>
-    <tr>
-      <th scope="row">Item price</th>
-      <td><span data-item-usd>—</span></td>
+    <tr data-order-pricing-row="unit" hidden>
+      <th scope="row">Unit price</th>
+      <td><span data-unit-usd>—</span></td>
+    </tr>
+    <tr data-order-pricing-row="subtotal">
+      <th scope="row" data-subtotal-label>Item price</th>
+      <td><span data-subtotal-usd>—</span></td>
     </tr>
     <tr data-order-breakdown-row>
       <th scope="row">Shipping</th>
@@ -110,7 +114,8 @@
 
 </div>
 
-<script src="/assets/store-order-status.js?v=bsv-ref-row"></script>
+<script src="/assets/store-order-display.js?v=order-qty"></script>
+<script src="/assets/store-order-status.js?v=order-qty"></script>
 
 Questions? [@PiWalletSV on X](https://x.com/PiWalletSV)
 

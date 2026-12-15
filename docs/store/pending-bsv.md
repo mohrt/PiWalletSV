@@ -42,8 +42,12 @@
       <th scope="row">Item</th>
       <td><span data-product-name>…</span></td>
     </tr>
+    <tr data-usd-row="unit" hidden>
+      <th scope="row">Unit price</th>
+      <td><span data-usd-unit>…</span></td>
+    </tr>
     <tr data-usd-row="item" hidden>
-      <th scope="row">Item subtotal</th>
+      <th scope="row" data-subtotal-label>Item price</th>
       <td><span data-usd-item>…</span></td>
     </tr>
     <tr data-usd-row="shipping" hidden>

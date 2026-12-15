@@ -162,40 +162,23 @@
     });
   }
 
-  function orderSearchText(order) {
-    const shipment = order.shipment || {};
-    const parts = [
-      order.order_id,
-      order.sku,
-      order.product_name,
-      order.customer_email,
-      order.bsv_reference,
-      order.status,
-      order.payment_method,
-      order.stripe_session_id,
-      order.stripe_payment_intent_id,
-      shipment.tracking_number,
-      shipment.carrier,
-      formatShipTo(order),
-    ];
-    return parts
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
+  function applyOrderFilters(orders, filterId) {
+    return filterOrders(orders, filterId);
   }
 
-  function matchesSearch(order, query) {
-    const q = (query || "").trim().toLowerCase();
-    if (!q) {
-      return true;
+  const ORDER_SEARCH_DEBOUNCE_MS = 350;
+
+  function adminOrdersListPath(searchQuery) {
+    const q = (searchQuery || "").trim();
+    let path = "/v1/admin/orders?limit=100";
+    if (q && !looksLikeOrderId(q)) {
+      path += "&q=" + encodeURIComponent(q);
     }
-    return orderSearchText(order).indexOf(q) !== -1;
+    return path;
   }
 
-  function applyOrderFilters(orders, filterId, searchQuery) {
-    return filterOrders(orders, filterId).filter(function (order) {
-      return matchesSearch(order, searchQuery);
-    });
+  async function fetchAdminOrders(searchQuery) {
+    return api("GET", adminOrdersListPath(searchQuery));
   }
 
   function emptyOrdersMessage(filterId, searchQuery) {
@@ -1386,7 +1369,7 @@
     return true;
   }
 
-  function renderOrders(orders, filter, search) {
+  function renderOrders(initialOrders, filter, search) {
     const section = el("section", "piwalletsv-operator-section");
     const head = el("div", "piwalletsv-operator-section-head");
     head.appendChild(el("h2", null, "Orders"));
@@ -1432,7 +1415,8 @@
     searchLabelEl.htmlFor = "piwalletsv-operator-order-search";
     searchInput.id = "piwalletsv-operator-order-search";
     searchInput.type = "search";
-    searchInput.placeholder = "Order ID (opens any order), email, product, tracking…";
+    searchInput.placeholder =
+      "Order ID (opens detail), or search all orders by name, email, tracking…";
     searchInput.autocomplete = "off";
     searchInput.spellcheck = false;
     searchInput.value = searchState;
@@ -1451,14 +1435,23 @@
     const list = el("div", "piwalletsv-operator-order-list");
     section.appendChild(list);
 
+    let orders = initialOrders.slice();
+    let searchTimer = null;
+    let searchRequestId = 0;
+
     function paintOrders() {
       const filterId = filterSelect.value || "action";
       const query = searchInput.value || "";
       sessionStorage.setItem(ORDER_FILTER_KEY, filterId);
       sessionStorage.setItem(ORDER_SEARCH_KEY, query);
 
-      const visible = applyOrderFilters(orders, filterId, query);
-      countNote.textContent = visible.length + " of " + orders.length + " loaded";
+      const visible = applyOrderFilters(orders, filterId);
+      const searching = (query || "").trim() && !looksLikeOrderId(query);
+      if (searching) {
+        countNote.textContent = visible.length + " of " + orders.length + " matches";
+      } else {
+        countNote.textContent = visible.length + " of " + orders.length + " loaded";
+      }
 
       list.replaceChildren();
       if (!visible.length) {
@@ -1475,19 +1468,56 @@
       });
     }
 
+    function scheduleOrderSearch() {
+      const query = searchInput.value || "";
+      if (tryOpenOrderFromSearch(query)) {
+        return;
+      }
+      sessionStorage.setItem(ORDER_SEARCH_KEY, query);
+      if (searchTimer) {
+        clearTimeout(searchTimer);
+      }
+      const trimmed = query.trim();
+      if (!trimmed || looksLikeOrderId(trimmed)) {
+        if (!trimmed) {
+          searchRequestId += 1;
+          countNote.textContent = "Loading…";
+          fetchAdminOrders("")
+            .then(function (data) {
+              orders = data.orders || [];
+              paintOrders();
+            })
+            .catch(function (e) {
+              alert(e.message || String(e));
+            });
+        } else {
+          paintOrders();
+        }
+        return;
+      }
+      searchTimer = setTimeout(function () {
+        const requestId = ++searchRequestId;
+        countNote.textContent = "Searching…";
+        fetchAdminOrders(query)
+          .then(function (data) {
+            if (requestId !== searchRequestId) {
+              return;
+            }
+            orders = data.orders || [];
+            paintOrders();
+          })
+          .catch(function (e) {
+            if (requestId !== searchRequestId) {
+              return;
+            }
+            alert(e.message || String(e));
+          });
+      }, ORDER_SEARCH_DEBOUNCE_MS);
+    }
+
     filterSelect.addEventListener("change", paintOrders);
-    searchInput.addEventListener("input", function () {
-      if (tryOpenOrderFromSearch(searchInput.value)) {
-        return;
-      }
-      paintOrders();
-    });
-    searchInput.addEventListener("search", function () {
-      if (tryOpenOrderFromSearch(searchInput.value)) {
-        return;
-      }
-      paintOrders();
-    });
+    searchInput.addEventListener("input", scheduleOrderSearch);
+    searchInput.addEventListener("search", scheduleOrderSearch);
     searchInput.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && tryOpenOrderFromSearch(searchInput.value)) {
         ev.preventDefault();
@@ -1509,7 +1539,8 @@
     }
 
     const inv = await api("GET", "/v1/inventory");
-    const orders = await api("GET", "/v1/admin/orders?limit=100");
+    const savedSearch = sessionStorage.getItem(ORDER_SEARCH_KEY) || "";
+    const orders = await fetchAdminOrders(savedSearch);
     root.replaceChildren();
 
     const top = el("div", "piwalletsv-operator-top");

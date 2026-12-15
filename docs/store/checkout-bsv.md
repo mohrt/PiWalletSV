@@ -96,6 +96,8 @@
 
 <div id="piwalletsv-bsv-checkout-quote" class="piwalletsv-bsv-quote" hidden>
   <h2>Order total</h2>
+  <p data-quote-row="unit" hidden>Unit price: <span data-quote-unit>…</span></p>
+  <p data-quote-row="subtotal" hidden>Subtotal: <span data-quote-subtotal>…</span></p>
   <p>Shipping: <span data-quote-shipping>…</span></p>
   <p>Tax: <span data-quote-tax>…</span></p>
   <p><strong>Total USD: <span data-quote-total>…</span></strong></p>

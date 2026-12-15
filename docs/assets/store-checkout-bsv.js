@@ -558,6 +558,40 @@
       return;
     }
     quoteEl.hidden = false;
+    const display = window.PiWalletStoreOrderDisplay || {};
+    const formatUsd =
+      display.formatUsd ||
+      function (cents) {
+        return "$" + (Number(cents || 0) / 100).toFixed(2);
+      };
+    const qty = display.orderQuantity ? display.orderQuantity(data) : rememberedQuantity();
+    const unitCents = display.orderUnitCents ? display.orderUnitCents(data) : data.unit_price_usd_cents;
+    const subCents =
+      data.item_subtotal_cents != null
+        ? data.item_subtotal_cents
+        : display.itemSubtotalCents
+          ? display.itemSubtotalCents(data)
+          : null;
+
+    const unitRow = quoteEl.querySelector('[data-quote-row="unit"]');
+    const unitVal = quoteEl.querySelector("[data-quote-unit]");
+    if (unitRow && unitVal) {
+      const showUnit = qty > 1 && unitCents != null;
+      unitRow.hidden = !showUnit;
+      if (showUnit) {
+        unitVal.textContent = formatUsd(unitCents);
+      }
+    }
+    const subRow = quoteEl.querySelector('[data-quote-row="subtotal"]');
+    const subVal = quoteEl.querySelector("[data-quote-subtotal]");
+    if (subRow && subVal) {
+      const showSub = subCents != null;
+      subRow.hidden = !showSub;
+      if (showSub) {
+        subVal.textContent = formatUsd(subCents);
+      }
+    }
+
     const shipEl = quoteEl.querySelector("[data-quote-shipping]");
     const taxEl = quoteEl.querySelector("[data-quote-tax]");
     const totalEl = quoteEl.querySelector("[data-quote-total]");

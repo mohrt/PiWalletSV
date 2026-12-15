@@ -25,14 +25,12 @@
     console.log.apply(console, args);
   }
 
-  function displayProductName(name) {
-    return String(name || "")
-      .replace(/\s*\(Round\s*1\)\s*/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
+  const display = window.PiWalletStoreOrderDisplay || {};
 
   function formatUsd(cents) {
+    if (display.formatUsd) {
+      return display.formatUsd(cents);
+    }
     return "$" + (Number(cents) / 100).toFixed(2);
   }
 
@@ -335,10 +333,13 @@
       statusEl.textContent = data.status;
     }
     updateExpiryNote(data);
+    const qty = display.orderQuantity ? display.orderQuantity(data) : 1;
     if (data.product_name) {
       const productEl = pendingEl.querySelector("[data-product-name]");
       if (productEl) {
-        productEl.textContent = displayProductName(data.product_name);
+        productEl.textContent = display.formatProductWithQty
+          ? display.formatProductWithQty(data.product_name, qty)
+          : data.product_name;
       }
     }
     if (data.bsv_reference) {
@@ -357,8 +358,23 @@
       }
     }
 
-    if (data.item_subtotal_cents != null) {
-      showUsdRow("item", formatUsd(data.item_subtotal_cents));
+    const unitCents = display.orderUnitCents ? display.orderUnitCents(data) : data.price_usd_cents;
+    const subCents =
+      data.item_subtotal_cents != null
+        ? data.item_subtotal_cents
+        : display.itemSubtotalCents
+          ? display.itemSubtotalCents(data)
+          : unitCents;
+
+    if (qty > 1 && unitCents != null) {
+      showUsdRow("unit", formatUsd(unitCents));
+    }
+    if (subCents != null) {
+      const subtotalLabel = pendingEl.querySelector("[data-subtotal-label]");
+      if (subtotalLabel) {
+        subtotalLabel.textContent = qty > 1 ? "Subtotal" : "Item price";
+      }
+      showUsdRow("item", formatUsd(subCents));
     }
     if (data.shipping_cents != null) {
       const label = data.shipping_label ? data.shipping_label + " — " : "";
