@@ -42,6 +42,10 @@
       <th scope="row">Item</th>
       <td><span data-product-name>…</span></td>
     </tr>
+    <tr>
+      <th scope="row">Quantity</th>
+      <td><span data-order-quantity>…</span></td>
+    </tr>
     <tr data-usd-row="unit" hidden>
       <th scope="row">Unit price</th>
       <td><span data-usd-unit>…</span></td>

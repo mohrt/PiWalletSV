@@ -131,11 +131,11 @@ extra_css:
 extra_javascript:
   - assets/env-links.js
   - assets/qrcode-generator.js
-  - assets/store-order-display.js?v=order-qty
+  - assets/store-order-display.js?v=order-qty-row
   - assets/store-checkout.js?v=qty-za
-  - assets/store-checkout-bsv.js?v=order-qty
+  - assets/store-checkout-bsv.js?v=order-qty-row
   - assets/store-verify-email.js?v=auto-redirect
-  - assets/store-pending-bsv.js?v=order-qty
+  - assets/store-pending-bsv.js?v=order-qty-row
   - assets/store-donate.js?v=qr-local
 
 extra:

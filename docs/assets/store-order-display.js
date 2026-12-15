@@ -22,16 +22,18 @@
     return null;
   }
 
-  function formatProductWithQty(name, qty) {
-    const label = String(name || "")
-      .replace(/\s*\(Round\s*1\)\s*/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim() || "—";
-    const q = Math.max(parseInt(qty, 10) || 1, 1);
-    if (q > 1) {
-      return label + " \u00d7 " + q;
-    }
-    return label;
+  function formatProductName(name) {
+    return (
+      String(name || "")
+        .replace(/\s*\(Round\s*1\)\s*/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim() || "\u2014"
+    );
+  }
+
+  /** @deprecated Use formatProductName; quantity is always a separate row. */
+  function formatProductWithQty(name, _qty) {
+    return formatProductName(name);
   }
 
   function shouldShowUsdBreakdown(data) {
@@ -67,6 +69,7 @@
     orderQuantity: orderQuantity,
     orderUnitCents: orderUnitCents,
     itemSubtotalCents: itemSubtotalCents,
+    formatProductName: formatProductName,
     formatProductWithQty: formatProductWithQty,
     shouldShowUsdBreakdown: shouldShowUsdBreakdown,
     formatUsd: formatUsd,

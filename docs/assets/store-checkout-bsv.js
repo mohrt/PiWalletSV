@@ -21,6 +21,7 @@
   const submitBtn = document.getElementById("piwalletsv-bsv-checkout-submit");
   const errorEl = document.getElementById("piwalletsv-bsv-checkout-error");
   const productEl = document.getElementById("piwalletsv-bsv-checkout-product");
+  const quantityLineEl = document.getElementById("piwalletsv-bsv-checkout-quantity");
   const stockEl = document.getElementById("piwalletsv-bsv-checkout-stock");
   const quoteEl = document.getElementById("piwalletsv-bsv-checkout-quote");
   const addressCheckEl = document.getElementById("piwalletsv-bsv-address-check");
@@ -361,6 +362,9 @@
     const qtyEl = document.querySelector("[data-product-quantity]");
     if (qtyEl) {
       qtyEl.textContent = String(quantity);
+    }
+    if (quantityLineEl) {
+      quantityLineEl.hidden = false;
     }
   }
 
@@ -879,6 +883,9 @@
         const label = productEl.querySelector("[data-product-label]");
         if (label) {
           label.textContent = displayProductName(product.name || sku);
+        }
+        if (quantityLineEl) {
+          quantityLineEl.hidden = false;
         }
         rememberQuantity(qtyWanted);
       }

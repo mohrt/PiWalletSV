@@ -99,6 +99,55 @@
       .trim();
   }
 
+  function orderDisplayApi() {
+    return window.PiWalletStoreOrderDisplay || {};
+  }
+
+  function orderQuantity(order) {
+    const api = orderDisplayApi();
+    if (api.orderQuantity) {
+      return api.orderQuantity(order);
+    }
+    return Math.max(parseInt(order.quantity, 10) || 1, 1);
+  }
+
+  function orderUnitCents(order) {
+    const api = orderDisplayApi();
+    if (api.orderUnitCents) {
+      const cents = api.orderUnitCents(order);
+      return cents != null ? cents : null;
+    }
+    if (order.price_usd_cents != null) {
+      return Number(order.price_usd_cents);
+    }
+    const qty = orderQuantity(order);
+    if (order.item_subtotal_cents != null && qty > 0) {
+      return Math.round(Number(order.item_subtotal_cents) / qty);
+    }
+    return null;
+  }
+
+  function appendProductAndQuantity(meta, order) {
+    const productLabel = displayProductName(order.product_name || order.sku || "—") || "—";
+    meta.appendChild(metaRow("Product", productLabel));
+    meta.appendChild(metaRow("Quantity", String(orderQuantity(order))));
+  }
+
+  function appendOrderPricingRows(meta, order, options) {
+    const compact = options && options.compact;
+    appendProductAndQuantity(meta, order);
+    if (compact) {
+      return;
+    }
+    const unitCents = orderUnitCents(order);
+    if (unitCents != null) {
+      meta.appendChild(metaRow("Unit price", formatUsd(unitCents)));
+    }
+    if (order.item_subtotal_cents != null) {
+      meta.appendChild(metaRow("Subtotal", formatUsd(order.item_subtotal_cents)));
+    }
+  }
+
   function statusClass(status) {
     if (!status) {
       return "";
@@ -979,11 +1028,7 @@
     card.appendChild(head);
 
     const meta = el("dl", "piwalletsv-operator-order-meta");
-    const qty = Math.max(parseInt(order.quantity, 10) || 1, 1);
-    const productLabel = displayProductName(order.product_name || order.sku || "—") || "—";
-    meta.appendChild(
-      metaRow("Product", qty > 1 ? productLabel + " × " + qty : productLabel)
-    );
+    appendOrderPricingRows(meta, order);
     meta.appendChild(metaRow("Payment", paymentMetaValue(order)));
     meta.appendChild(metaRow("Created", formatWhen(order.created_at)));
     meta.appendChild(metaRow("Paid", formatWhen(order.paid_at)));
@@ -1018,9 +1063,6 @@
     }
     if (order.bsv_received_sats != null) {
       meta.appendChild(metaRow("BSV received", String(order.bsv_received_sats) + " sats"));
-    }
-    if (order.item_subtotal_cents != null) {
-      meta.appendChild(metaRow("Subtotal", formatUsd(order.item_subtotal_cents)));
     }
     if (order.shipping_cents != null) {
       meta.appendChild(metaRow(order.shipping_label || "Shipping", formatUsd(order.shipping_cents)));
@@ -1091,11 +1133,7 @@
     card.appendChild(head);
 
     const meta = el("dl", "piwalletsv-operator-order-meta");
-    const qty = Math.max(parseInt(order.quantity, 10) || 1, 1);
-    const productLabel = displayProductName(order.product_name || order.sku || "—") || "—";
-    meta.appendChild(
-      metaRow("Product", qty > 1 ? productLabel + " × " + qty : productLabel)
-    );
+    appendProductAndQuantity(meta, order);
     meta.appendChild(metaRow("Payment", paymentMetaValue(order)));
     if (order.bsv_reference) {
       meta.appendChild(metaRow("BSV ref", order.bsv_reference));

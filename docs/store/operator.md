@@ -11,4 +11,5 @@
   </div>
 </div>
 
-<script src="/assets/store-operator.js?v=order-search-db"></script>
+<script src="/assets/store-order-display.js?v=order-qty"></script>
+<script src="/assets/store-operator.js?v=order-qty-row"></script>

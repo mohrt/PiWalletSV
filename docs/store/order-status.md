@@ -42,6 +42,10 @@
       <th scope="row">Item</th>
       <td><span data-product-name>—</span></td>
     </tr>
+    <tr>
+      <th scope="row">Quantity</th>
+      <td><span data-order-quantity>—</span></td>
+    </tr>
     <tr data-order-pricing-row="unit" hidden>
       <th scope="row">Unit price</th>
       <td><span data-unit-usd>—</span></td>
@@ -115,7 +119,7 @@
 </div>
 
 <script src="/assets/store-order-display.js?v=order-qty"></script>
-<script src="/assets/store-order-status.js?v=order-qty"></script>
+<script src="/assets/store-order-status.js?v=order-qty-row"></script>
 
 Questions? [@PiWalletSV on X](https://x.com/PiWalletSV)
 

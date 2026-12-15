@@ -337,10 +337,14 @@
     if (data.product_name) {
       const productEl = pendingEl.querySelector("[data-product-name]");
       if (productEl) {
-        productEl.textContent = display.formatProductWithQty
-          ? display.formatProductWithQty(data.product_name, qty)
+        productEl.textContent = display.formatProductName
+          ? display.formatProductName(data.product_name)
           : data.product_name;
       }
+    }
+    const qtyEl = pendingEl.querySelector("[data-order-quantity]");
+    if (qtyEl) {
+      qtyEl.textContent = String(qty);
     }
     if (data.bsv_reference) {
       const refEl = pendingEl.querySelector("[data-bsv-reference]");

@@ -136,10 +136,13 @@
     setText(detail.querySelector("[data-order-status-hint]"), statusHint(data));
     setText(detail.querySelector("[data-order-id-display]"), data.order_id || "—");
     const qty = display.orderQuantity ? display.orderQuantity(data) : 1;
-    const productLabel = display.formatProductWithQty
-      ? display.formatProductWithQty(data.product_name || "—", qty)
-      : data.product_name || "—";
+    const productLabel = display.formatProductName
+      ? display.formatProductName(data.product_name || "—")
+      : display.formatProductWithQty
+        ? display.formatProductWithQty(data.product_name || "—", qty)
+        : data.product_name || "—";
     setText(detail.querySelector("[data-product-name]"), productLabel);
+    setText(detail.querySelector("[data-order-quantity]"), String(qty));
 
     const unitCents = display.orderUnitCents ? display.orderUnitCents(data) : data.price_usd_cents;
     const subCents = display.itemSubtotalCents

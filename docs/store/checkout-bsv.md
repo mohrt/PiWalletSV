@@ -91,7 +91,9 @@
 
 <p id="piwalletsv-bsv-checkout-product" hidden>
   Item: <strong data-product-label>…</strong>
-  <span class="piwalletsv-bsv-checkout-qty"> · Qty <strong data-product-quantity>1</strong></span>
+</p>
+<p id="piwalletsv-bsv-checkout-quantity" class="piwalletsv-bsv-checkout-qty" hidden>
+  Quantity: <strong data-product-quantity>1</strong>
 </p>
 
 <div id="piwalletsv-bsv-checkout-quote" class="piwalletsv-bsv-quote" hidden>
